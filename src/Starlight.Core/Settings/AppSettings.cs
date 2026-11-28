@@ -10,6 +10,7 @@ public sealed class AppSettings
     public ModelSettings Model { get; set; } = new();
     public VoiceSettings Voice { get; set; } = new();
     public OverlaySettings Overlay { get; set; } = new();
+    public AppearanceSettings Appearance { get; set; } = new();
     public WebSettings Web { get; set; } = new();
     public List<ServerEntry> Servers { get; set; } = [];
 
@@ -64,6 +65,14 @@ public sealed class OverlaySettings
     /// <summary>Orb stays visible (dim) when idle. False hides it until called.</summary>
     public bool OrbAlwaysVisible { get; set; } = true;
     public int CaptionSeconds { get; set; } = 6;
+}
+
+public enum ColourScheme { Aurora, Crimson, Graphite, Synthwave }
+
+public sealed class AppearanceSettings
+{
+    /// <summary>The colours of every window. Changed in Settings, applied at once.</summary>
+    public ColourScheme Scheme { get; set; } = ColourScheme.Aurora;
 }
 
 public sealed class WebSettings
