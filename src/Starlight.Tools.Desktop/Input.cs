@@ -86,12 +86,6 @@ public static partial class Input
         }
     }
 
-    public static void Scroll(int clicks)
-    {
-        var m = Mouse(MOUSEEVENTF_WHEEL, 0, 0);
-        m.u.mi.mouseData = unchecked((uint)(clicks * 120));
-        Send(m);
-    }
 
     /// <summary>Types text as Unicode characters (layout-independent).</summary>
     public static void Type(string text, CancellationToken ct)

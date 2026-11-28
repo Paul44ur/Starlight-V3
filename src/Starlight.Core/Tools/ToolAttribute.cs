@@ -4,7 +4,7 @@ public enum Permission
 {
     /// <summary>Runs without asking.</summary>
     Safe,
-    /// <summary>Asks first: Yes/No card on the overlay, or by voice.</summary>
+    /// <summary>Asks first: Yes/No in the main window, or by voice.</summary>
     Ask,
     /// <summary>Never runs.</summary>
     Blocked,

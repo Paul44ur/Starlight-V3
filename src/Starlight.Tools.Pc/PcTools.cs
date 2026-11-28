@@ -106,7 +106,7 @@ public sealed class PcTools : IToolProvider
         {
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            Path.Combine(home, "Downloads"),
+            home.Length == 0 ? "" : Path.Combine(home, "Downloads"),
             Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
             Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
             Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),

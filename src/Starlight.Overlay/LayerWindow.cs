@@ -5,7 +5,7 @@ using System.Windows.Shapes;
 
 namespace Starlight.Overlay;
 
-/// <summary>One click-through, full-monitor window: captions, the pointer line and frame, the red control frame.</summary>
+/// <summary>One click-through, full-monitor window: the pointer line and frame, and the red control frame.</summary>
 internal sealed class LayerWindow : Window
 {
     private readonly Canvas _canvas = new();
@@ -44,13 +44,13 @@ internal sealed class LayerWindow : Window
     public void Place() => Native.Place(this, Monitor.X, Monitor.Y, Monitor.Width, Monitor.Height);
 
     /// <summary>Draws the pointer piece for this monitor: a line from the top centre of the main monitor and, if the target is here, a frame round it.</summary>
-    public void DrawPointer(int orbX, int orbY, Starlight.Events.ScreenRect target, string label, bool exact)
+    public void DrawPointer(int startX, int startY, Starlight.Events.ScreenRect target, string label, bool exact)
     {
         ClearPointer();
         var color = Color.FromRgb(0x5E, 0xE7, 0xFF);
         var brush = new SolidColorBrush(color);
         var dash = exact ? null : new DoubleCollection([4, 3]);
-        var line = OverlayGeometry.ClipLine(Monitor, orbX, orbY, target.CenterX, target.CenterY);
+        var line = OverlayGeometry.ClipLine(Monitor, startX, startY, target.CenterX, target.CenterY);
         if (line is { } l)
         {
             _canvas.Children.Add(new Line

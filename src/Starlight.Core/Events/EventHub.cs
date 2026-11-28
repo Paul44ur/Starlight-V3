@@ -2,7 +2,7 @@ using Serilog;
 
 namespace Starlight.Events;
 
-/// <summary>In-process publish/subscribe. The overlay, voice and chat window only listen; they never call tools.</summary>
+/// <summary>In-process publish/subscribe. The overlay, voice and the main window only listen; they never call tools.</summary>
 public sealed class EventHub
 {
     private readonly Lock _gate = new();

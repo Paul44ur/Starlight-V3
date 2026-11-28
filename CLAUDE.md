@@ -1,7 +1,7 @@
 # Starlight V3: notes for the coding agent
 
-A local, Jarvis-like assistant for Windows 11: one native program (C# on .NET 10, WPF), voice and
-a canvas window with the orb at its centre. The model runs in a bundled `llama-server` child process.
+A local, Jarvis-like assistant for Windows 11: one native program (C# on .NET 10, WPF), voice first,
+and a canvas window with the orb at its centre. The model runs in a bundled `llama-server` child process.
 No browser UI, no Python app, no cloud.
 
 The plan is `docs/plan.md` (a copy of the plan doc; the doc is the source). Read it before
@@ -18,7 +18,8 @@ starting a phase. The user's decisions are in its section 9.
 - **R4.** One installer, one `Starlight.exe`, native windows. The only child processes are the
   model server, the code sandbox and a headless browser, all in a Job Object.
 - **R5.** One visual design: the canvas window with the orb at its centre (chosen 28 Nov, replacing
-  the overlay), in four colour schemes. Frozen until 1.0.
+  the chat window; over other apps only the red control frame and the pointer remain), in four
+  colour schemes. Frozen until 1.0.
 - **R6.** One way per job: one model runtime, one UI toolkit, one settings store.
 - **R7.** Every setting is in the Settings window. The user never edits files.
 - **R8.** Keep `PROGRESS.md` up to date every few implementations: what is done and verified
@@ -36,9 +37,10 @@ starting a phase. The user's decisions are in its section 9.
 - Docs in plain, short sentences.
 
 ## How we work
-- Branches are named `v3/<kind>/<topic>`: kind is `feature`, `fix` or `chore`, the topic is a few
-  words in kebab-case (`v3/feature/notify`, `v3/fix/review-findings`). One branch per piece of work,
-  started from the newest one that is not merged yet. Commit and push when a piece of work is done.
+- `main` holds everything (all branches were combined into it on 28 Nov). A piece of work goes on a
+  branch named `v3/<kind>/<topic>` (kind `feature`, `fix` or `chore`, topic a few words in
+  kebab-case), started from `main`. When it is done and the tests pass, merge it into `main`
+  (fast-forward), push, and delete the branch.
   No pull requests, no progress messages to the user. The next message to the user is a beta to test.
 - Analyzer warnings are errors. Fix a hit; switch a rule off only in `Directory.Build.props` or
   `.globalconfig`, with the reason next to it.

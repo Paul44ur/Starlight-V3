@@ -6,7 +6,7 @@ public sealed record ApprovalRequest(string Tool, string Question, string Argume
 
 public enum ApprovalAnswer { No, Yes, Always }
 
-/// <summary>Asks the user before an Ask tool runs. The overlay card, voice and the chat window answer it.</summary>
+/// <summary>Asks the user before an Ask tool runs. The main window and voice answer it.</summary>
 public interface IApprovalService
 {
     Task<ApprovalAnswer> RequestAsync(ApprovalRequest request, CancellationToken ct);

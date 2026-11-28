@@ -64,7 +64,7 @@ public sealed class AgentLoop(
         {
             if (killSwitch.IsEngaged)
             {
-                return Finish(turnId, "I'm stopped. Resume me from the orb or the tray first.", failed: true);
+                return Finish(turnId, "I'm stopped. Resume me from the tray menu first.", failed: true);
             }
             if (PausedReason is { } paused)
             {

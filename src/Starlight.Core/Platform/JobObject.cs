@@ -47,7 +47,10 @@ public sealed partial class JobObject : IDisposable
             Marshal.StructureToPtr(info, ptr, false);
             if (!SetInformationJobObject(_handle, JobObjectExtendedLimitInformation, ptr, (uint)size))
             {
-                throw new Win32Exception(Marshal.GetLastWin32Error());
+                var error = Marshal.GetLastWin32Error();
+                CloseHandle(_handle);
+                _handle = 0;
+                throw new Win32Exception(error);
             }
         }
         finally

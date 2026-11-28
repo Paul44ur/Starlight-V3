@@ -15,6 +15,18 @@ public sealed class AppSettings
 
     /// <summary>Per-tool permission overrides set in Settings: tool name to Safe/Ask/Blocked.</summary>
     public Dictionary<string, Tools.Permission> PermissionOverrides { get; set; } = [];
+
+    /// <summary>Takes every section the Settings window edits from <paramref name="from"/> (Save).</summary>
+    public void TakeEditedSections(AppSettings from)
+    {
+        General = from.General;
+        Voice = from.Voice;
+        Model = from.Model;
+        Appearance = from.Appearance;
+        Web = from.Web;
+        Servers = from.Servers;
+        PermissionOverrides = from.PermissionOverrides;
+    }
 }
 
 public sealed class GeneralSettings

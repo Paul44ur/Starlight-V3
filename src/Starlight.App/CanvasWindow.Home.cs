@@ -15,7 +15,7 @@ using TextBox = Wpf.Ui.Controls.TextBox;
 
 namespace Starlight.App;
 
-/// <summary>Home (the orb with the recent boards around it) and the ask bar that every page shares.</summary>
+/// <summary>Home (the orb with the recent boards around it) and the ask bar, which Home and the boards share.</summary>
 internal sealed partial class CanvasWindow
 {
     private const int MaxTextAttachment = 100_000;
@@ -239,6 +239,7 @@ internal sealed partial class CanvasWindow
             }
         }
         _input.Text = "";
+        _input.ToolTip = null;
         _attachments.Clear();
         _chips.Children.Clear();
         if (_board?.Id != conversation.Id || _page != Page.Board)
@@ -302,9 +303,10 @@ internal sealed partial class CanvasWindow
 
     private void Chip(string label, AIContent? content)
     {
-        if (content is not null)
+        (string, AIContent)? entry = content is null ? null : (label, content);
+        if (entry is { } e)
         {
-            _attachments.Add((label, content));
+            _attachments.Add(e);
         }
         var chip = new Border
         {
@@ -315,7 +317,11 @@ internal sealed partial class CanvasWindow
         chip.MouseLeftButtonUp += (_, _) =>
         {
             _chips.Children.Remove(chip);
-            _attachments.RemoveAll(a => a.Name == label);
+            // By content, not name: two files may share a name.
+            if (entry is { } e2)
+            {
+                _attachments.RemoveAll(a => ReferenceEquals(a.Content, e2.Item2));
+            }
         };
         _chips.Children.Add(chip);
     }

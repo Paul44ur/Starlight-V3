@@ -46,13 +46,11 @@ internal sealed class OrbView : Grid
         Children.Add(_core);
         IsHitTestVisible = false;
         Paint();
-        Theme.Changed += Paint;
-        Loaded += (_, _) => Animate();
-        Unloaded += (_, _) => Stop();
+        // Subscribed only while on screen: the static event must not keep old tiles or closed windows alive.
+        Loaded += (_, _) => { Theme.Changed -= Paint; Theme.Changed += Paint; Paint(); Animate(); };
+        Unloaded += (_, _) => { Theme.Changed -= Paint; Stop(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) Animate(); else Stop(); };
     }
-
-    public void Detach() => Theme.Changed -= Paint;
 
     public void SetState(AssistantState state)
     {

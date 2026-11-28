@@ -61,7 +61,7 @@ public sealed class DesktopTools(UiSnapshot ui, EventHub events, Func<bool> hasV
     }
 
     [Tool("screen_point", TimeoutSeconds = 20)]
-    [Description("Shows the user where something is: draws a line from the orb to it and a frame around it. Use it to answer \"where is…\" questions.")]
+    [Description("Shows the user where something is: draws a line to it and a frame around it. Use it to answer \"where is…\" questions.")]
     public async Task<string> Point(
         [Description("A control number from screen_look, a name like \"Save\", or x,y in the last screen_look picture")] string target,
         [Description("Short label to show next to it")] string? label = null,
@@ -97,12 +97,21 @@ public sealed class DesktopTools(UiSnapshot ui, EventHub events, Func<bool> hasV
         if (!string.IsNullOrWhiteSpace(target))
         {
             var f = await ResolveAsync(target, ct);
-            if (ui.Last.FirstOrDefault(e => e.Box == f.Box)?.IsPassword == true)
+            // A target given as x,y has a small box of its own, so look for a password field under the point.
+            if (ui.Last.Any(e => e.IsPassword && e.Box.Contains(f.Box.CenterX, f.Box.CenterY)))
             {
                 throw new ToolException("That is a password field. Starlight never types passwords; the user types it.");
             }
-            Input.Click(f.Box.CenterX, f.Box.CenterY);
-            await Task.Delay(150, ct);
+            events.Publish(new ControlActive(true));
+            try
+            {
+                Input.Click(f.Box.CenterX, f.Box.CenterY);
+                await Task.Delay(150, ct);
+            }
+            finally
+            {
+                events.Publish(new ControlActive(false));
+            }
         }
         if (ui.FocusIsPassword())
         {
@@ -128,14 +137,14 @@ public sealed class DesktopTools(UiSnapshot ui, EventHub events, Func<bool> hasV
 
     [Tool("window", TimeoutSeconds = 10)]
     [Description("Arranges windows: minimize, maximize, restore, snap_left, snap_right, or minimize_all (show the desktop).")]
-    public static string Window(
+    public string Window(
         [Description("minimize, maximize, restore, snap_left, snap_right or minimize_all")] string action,
         [Description("Window title or program name; the front window if empty")] string? name = null)
     {
         var a = action.Trim().ToLowerInvariant();
         if (a == "minimize_all")
         {
-            Input.Keys("win+d");
+            WithFrame(() => Input.Keys("win+d"));
             return "Showed the desktop.";
         }
         if (a is not ("minimize" or "maximize" or "restore" or "snap_left" or "snap_right"))
@@ -161,7 +170,7 @@ public sealed class DesktopTools(UiSnapshot ui, EventHub events, Func<bool> hasV
             "minimize" => Show(w.Handle, ShowMinimized),
             "maximize" => Show(w.Handle, ShowMaximized),
             "restore" => Show(w.Handle, Win32.SW_RESTORE),
-            _ => Snap(w.Handle, a == "snap_left"),
+            _ => WithFrame(() => Snap(w.Handle, a == "snap_left")),
         };
         if (!ok)
         {
@@ -169,6 +178,22 @@ public sealed class DesktopTools(UiSnapshot ui, EventHub events, Func<bool> hasV
         }
         return $"{a.Replace('_', ' ')}: \"{w.Title}\".";
     }
+
+    /// <summary>Key presses show the red frame, as every input does (FEATURES 2).</summary>
+    private T WithFrame<T>(Func<T> act)
+    {
+        events.Publish(new ControlActive(true));
+        try
+        {
+            return act();
+        }
+        finally
+        {
+            events.Publish(new ControlActive(false));
+        }
+    }
+
+    private void WithFrame(Action act) => WithFrame(() => { act(); return true; });
 
     private const int ShowMinimized = 6;
     private const int ShowMaximized = 3;

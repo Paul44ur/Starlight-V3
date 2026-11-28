@@ -7,7 +7,7 @@ namespace Starlight.Skills;
 
 /// <summary>
 /// Watches turns. When a turn did a task in two or more successful tool steps, it saves a draft skill and offers it;
-/// the user approves it in the chat window (plan 5.10). Values from the request become parameters.
+/// the user approves it on the board (plan 5.10). Values from the request become parameters.
 /// </summary>
 public sealed class SkillRecorder : IDisposable
 {

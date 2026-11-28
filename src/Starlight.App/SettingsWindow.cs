@@ -618,23 +618,8 @@ internal sealed class SettingsWindow : FluentWindow
         // A copy: the window keeps editing its draft, which must not change the live settings before the next Save
         // (and the next Save must still see the model change).
         var copy = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(_draft, SettingsJson), SettingsJson)!;
-        _core.Settings.Update(s =>
-        {
-            s.General = copy.General;
-            s.Voice = copy.Voice;
-            s.Model = copy.Model;
-            s.Web = copy.Web;
-            s.Servers = copy.Servers;
-            s.PermissionOverrides = copy.PermissionOverrides;
-        });
-        try
-        {
-            StartWithWindows.Apply(_draft.General.StartWithWindows);
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        {
-            Serilog.Log.Warning(ex, "Could not change the startup entry");
-        }
+        _core.Settings.Update(s => s.TakeEditedSections(copy));
+        StartWithWindows.TryApply(_draft.General.StartWithWindows);
         if (modelChanged)
         {
             await RestartModelAsync();

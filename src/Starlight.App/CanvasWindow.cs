@@ -119,7 +119,6 @@ internal sealed partial class CanvasWindow : FluentWindow
             _subs.ForEach(s => s.Dispose());
             _approvals.Changed -= OnApprovalChanged;
             Theme.Changed -= OnTheme;
-            _orb.Detach();
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -256,9 +255,6 @@ internal sealed partial class CanvasWindow : FluentWindow
         _approvalBar.Visibility = Visibility.Visible;
         no.Focus();
     }
-
-    private static Brush StatusBrush(FrameworkElement owner, CardStatus status) =>
-        (Brush)owner.FindResource(status switch { CardStatus.Running => Theme.Running, CardStatus.Failed => Theme.Failed, _ => Theme.Done });
 
     private Brush Res(string key) => (Brush)FindResource(key);
 

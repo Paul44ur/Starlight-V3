@@ -4,7 +4,8 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <RootNamespace>Starlight.Tests</RootNamespace>
-    <NoWarn>$(NoWarn);CA1707;CA2007;xUnit1051</NoWarn>
+    <!-- CA1707: test names use underscores. xUnit1051: tests do not pass a cancellation token to helpers. -->
+    <NoWarn>$(NoWarn);CA1707;xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

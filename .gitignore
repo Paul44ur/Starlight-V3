@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Starlight: eval reports and local agent settings
+reports/
+.claude/settings.local.json

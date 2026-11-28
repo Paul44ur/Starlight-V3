@@ -81,7 +81,7 @@ public sealed class VoiceLoop : IDisposable
     public Func<bool>? CodePending { get; set; }
     public Action<string>? AnswerCode { get; set; }
 
-    /// <summary>Gives the conversation a spoken request goes into (shared with the chat window).</summary>
+    /// <summary>Gives the conversation a spoken request goes into (shared with the canvas window).</summary>
     public Func<Conversation>? ConversationFor { get; set; }
 
     private Conversation _fallback = new();
@@ -245,6 +245,13 @@ public sealed class VoiceLoop : IDisposable
             if (ApprovalPending?.Invoke() == true && VoiceApproval.Parse(text) is { } answer)
             {
                 AnswerApproval?.Invoke(answer);
+                ResumeWake();
+                return;
+            }
+            if (ApprovalPending?.Invoke() == true)
+            {
+                // A question is open: other speech would queue a new request behind it.
+                _speaker.Say("Please say yes or no, or answer in the window.");
                 ResumeWake();
                 return;
             }

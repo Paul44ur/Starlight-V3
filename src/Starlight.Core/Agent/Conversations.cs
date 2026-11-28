@@ -3,7 +3,7 @@ using Starlight.Storage;
 namespace Starlight.Agent;
 
 /// <summary>
-/// One shared object per conversation, so voice and the chat window add to the same one: a conversation
+/// One shared object per conversation, so voice and the main window add to the same one: a conversation
 /// started by voice can be continued by typing, and the other way round.
 /// </summary>
 public sealed class Conversations(StarlightDb db, TimeProvider? time = null)
@@ -18,7 +18,7 @@ public sealed class Conversations(StarlightDb db, TimeProvider? time = null)
     /// <summary>The conversation used last, by voice or chat.</summary>
     public Conversation? Current { get; private set; }
 
-    /// <summary>Raised when the current conversation changes (the chat window follows it).</summary>
+    /// <summary>Raised when the current conversation changes (the main window follows it).</summary>
     public event Action<Conversation>? CurrentChanged;
 
     public Conversation Get(string id)
@@ -29,7 +29,7 @@ public sealed class Conversations(StarlightDb db, TimeProvider? time = null)
             {
                 return c;
             }
-            var info = db.ListConversations().FirstOrDefault(x => x.Id == id);
+            var info = db.GetConversation(id);
             var messages = db.LoadMessages(id) ?? [];
             c = new Conversation(id, info?.Title, messages, info?.Created);
             _open[id] = c;

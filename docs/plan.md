@@ -1,20 +1,20 @@
 
 # Starlight V3: implementation plan
 
-> Copy of the plan doc (https://claude.ai/artifact/6JTZTbV3tYUa6a76RSTvQc), rev 75, 22 Nov 2026. The doc is the source; this copy is for the coding agent.
+> Copy of the plan doc (https://claude.ai/artifact/6JTZTbV3tYUa6a76RSTvQc), rev 75, 22 Nov 2026, edited here on 28 Nov 2026 for the canvas redesign (sections 1, 4, 5, 7, 9). The doc is the source; this copy is for the coding agent. Tool names here are dotted; the code uses snake_case (CLAUDE.md).
 
 2026-11-22 · 
 
 ## 1. Goal
 
-Starlight V3 is a Jarvis-like assistant that does what the user asks on their own PC, locally. It is one native Windows program: no browser, no Python, no terminal. You talk to it first, and a chat window comes second.
+Starlight V3 is a Jarvis-like assistant that does what the user asks on their own PC, locally. It is one native Windows program: no browser, no Python, no terminal. You talk to it first. A canvas window, with the orb at its centre, shows the conversations as boards.
 
 The user's words (22 Nov 2026): "a true assistant that could just do anything I asked of it on my device locally", "a truly real program, it doesn't use your browser, it's one separate thing", "first come voice and overlay, then the chat window", "a clean rewrite from the ground up".
 
 **V3 1.0 does what V2's first plan (6 Oct 2026) promised, and nothing else:**
 
 1. Hears and answers by voice, in English, with a push-to-talk key and a wake phrase the user can set (default "Hey Starlight").
-2. Shows itself as an overlay on the screen: an orb, captions, a line and frame that point at things, and Yes/No cards.
+2. Shows a canvas window with the orb at its centre. Over other apps it draws only a red frame while it controls mouse and keyboard, and a pointer to a target. Approvals are answered in the window or by voice.
 3. Sees the screen and uses mouse, keyboard and apps for you.
 4. Runs a local model on the RX 9060 XT. No account, no cloud.
 5. Remembers what you tell it, and you can see and delete it.
@@ -42,7 +42,7 @@ V2 built all ten planned steps on its first day (6 Oct). Then it kept adding for
 
 **R8. A progress log for the coding agent (the user, 22 Nov).** `PROGRESS.md` in the repo records, every few implementations, what is done and verified (with the commit and how it was checked), what is in progress, and what is broken or untested. Before saying anything is finished, the agent reads it and checks the code. Nothing is marked done without a check that ran.
 
-What V2 did well and V3 keeps as ideas (no code is copied): the single tool dispatcher with permissions, the kill switch with cleanup callbacks, the audit log, act-and-check after each desktop action, find-target order (UI Automation, then OCR, then vision), the overlay as a separate always-on-top layer, and "ask before clicking".
+What V2 did well and V3 keeps as ideas (no code is copied): the single tool dispatcher with permissions, the kill switch with cleanup callbacks, the audit log, act-and-check after each desktop action, find-target order (UI Automation, then OCR, then vision), the frame and pointer as a separate always-on-top layer, and "ask before clicking".
 
 ## 3. Decisions
 
@@ -54,13 +54,13 @@ V3 is written in C# on .NET 10 with WPF, for Windows 11 only. The model runs in 
 | Language and runtime | C# 14 on .NET 10 (LTS until Nov 2028) | Native Windows program, direct access to Win32, UI Automation, WinRT OCR and audio. Publishes as one self-contained folder, no runtime to install. Core libraries also build and test on Linux. | Python + Qt: still a bundled interpreter, slow start, virus-scanner false alarms. Rust: slow to write UI. Electron or Tauri: web pages, which the user ruled out. |
 | UI toolkit | WPF, with the WPF-UI library for a Fluent look | Transparent, click-through, always-on-top windows are easy and well known. Mature, fast, works per monitor DPI. | WinUI 3: nicer controls, but transparent overlay windows and packaging are harder. |
 | Model runtime | `llama-server.exe` from llama.cpp, Vulkan build, pinned version, shipped inside the app | Best AMD support on Windows (RDNA 4 via Vulkan), tool calling with grammars, vision with `--mmproj`, embeddings. A child process: a crash does not take Starlight down, and game mode can free the GPU by stopping it. | LM Studio and Ollama: a second program the user installs and keeps in sync. LLamaSharp in-process: a native crash kills the app. |
-| Model | Chosen in phase 0 by measurement on the user's PC, not by guess. Candidates: one 12-14B text model and one 7-8B vision model (Qwen and Gemma families, current versions). | V2 picked a model first and wrote workarounds after. | A fixed pick now. |
+| Model | Default Qwen3-14B, context sized from free VRAM (the user, 28 Nov: no benchmark for now). Any GGUF model can be swapped in from Settings. | V2 picked a model first and wrote workarounds after. | A fixed pick now. |
 | Speech to text | whisper.cpp through Whisper.net, Vulkan, model large-v3-turbo (English). Silero VAD to find the end of speech. | Local, accurate, runs on the same GPU. | Windows speech recognition: less accurate, no control. |
-| Text to speech | Kokoro-82M through KokoroSharp (MIT; model Apache-2.0), English voices; Piper through sherpa-onnx as the fallback | Local, natural, fast on the CPU, streams per sentence. | Windows SAPI voices: robotic. |
+| Text to speech | Kokoro-82M through sherpa-onnx (Apache-2.0; model Apache-2.0), English voices; one ONNX runtime for VAD, speech and the wake phrase (R6) | Local, natural, fast on the CPU, streams per sentence. | Windows SAPI voices: robotic. |
 | Wake word | Phase 6: sherpa-onnx open-vocabulary keyword spotting (Apache-2.0). Any phrase typed in Settings works without training; default "Hey Starlight" | Small, on the CPU, always listening without whisper, and the custom name the user asked for. | openWakeWord: needs training per phrase, and its ready-made models are non-commercial. Whisper on every snippet (V2's way): GPU load and false wakes. |
 | Desktop | FlaUI (UI Automation 3), Windows.Graphics.Capture for screenshots, Windows.Media.Ocr, SendInput | All built into Windows. OCR reads English out of the box. | Tesseract: an extra install. |
 | Storage | One SQLite file (`starlight.db`) for conversations, memory, stats, audit; Windows Credential Manager for secrets | One place, transactions, easy backup. | YAML and Markdown files spread over folders. |
-| Web | HttpClient with a polite limiter; Playwright for .NET (headless Chromium, downloaded on first use) for script-heavy pages and logins | Reads like a browser, but the user never sees a browser. | A visible browser window. |
+| Web | HttpClient with a polite limiter; the Edge that comes with Windows, headless, over the DevTools protocol, for script-heavy pages and logins (Playwright needs a Node.js driver and its own Chromium) | Reads like a browser, but the user never sees a browser. | A visible browser window. |
 | Installer and updates | Velopack: one `Starlight-Setup.exe`, per-user install, no admin, updates from GitHub Releases | One file, delta updates, clean uninstall. | MSIX: certificate trouble without signing. A custom launcher: V2's 7,000 lines. |
 | Logs | Serilog, JSON, rolling files, secrets masked | Standard, readable. |  |
 | Tests | xUnit; core tests on Linux in the cloud; Windows tests and the eval on the user's PC | GitHub Actions minutes are used up, and only the real PC proves it works. |  |
@@ -71,7 +71,7 @@ Starlight is one program. Every input goes through the agent core, and every act
 
 *(Architecture diagram: see the plan doc.)*
 
-The overlay and the voice output never call tools. They only show and say what the core sends them as events.
+The windows, the overlay and the voice output never call tools. They only show and say what the core sends them as events.
 
 **Projects in the solution** (`src/`):
 
@@ -79,12 +79,12 @@ The overlay and the voice output never call tools. They only show and say what t
 | --- | --- | --- |
 | `Starlight.Core` | net10.0 | Turn loop, tool attribute and dispatcher, permissions, kill switch, events, settings, database |
 | `Starlight.Model` | net10.0 | `ModelHost` (llama-server), OpenAI-compatible client, streaming, embeddings |
-| `Starlight.Voice` | net10.0-windows | Capture, VAD, whisper, Piper, wake word |
-| `Starlight.Overlay` | net10.0-windows (WPF) | Overlay windows, geometry, animation |
+| `Starlight.Voice` | net10.0-windows | Capture, VAD, whisper, Kokoro, wake word |
+| `Starlight.Overlay` | net10.0-windows (WPF) | The red control frame and the pointer, one click-through layer per monitor; geometry |
 | `Starlight.Tools.Desktop` | net10.0-windows | UI Automation, capture, OCR, input |
 | `Starlight.Tools.Web`, `.Network`, `.Code` | net10.0 | One tool group each |
 | `Starlight.Memory`, `Starlight.Skills` | net10.0 | Memory store and search, skills |
-| `Starlight.App` | net10.0-windows (WPF) | `Starlight.exe`: tray, chat window, settings, first-start setup, wiring |
+| `Starlight.App` | net10.0-windows (WPF) | `Starlight.exe`: tray, canvas window, settings, first-start setup, wiring |
 | `Starlight.Eval` | net10.0 | The eval runner and its cases |
 | `tests/*` | as above | xUnit tests per project |
 
@@ -100,8 +100,8 @@ The `net10.0` projects build and test in the Linux cloud container. The `-window
 - **Tools.** A tool is a C# method with `[Tool("desktop.click", Permission.Ask)]` and a parameter record. The JSON schema is generated from the record. One `ToolDispatcher` runs every call: kill-switch check, permission, argument validation, timeout, audit entry, stats. No other code calls tools.
 - **Tool budget.** All tools go to the model on every request, so there is no router to get wrong. There is no fixed cap; each tool must earn its place (R2). If the eval drops when a tool is added, the tools are merged or redesigned (for example one `app` tool with `action: open|close|focus|list`, not four).
 - **Tool calls are constrained.** llama-server runs with `--jinja` and returns structured tool calls with a grammar, so the model cannot write a broken call or a call as plain text. No text parsing of tool calls, unlike V2.
-- **Permissions.** Three levels: `Safe` (runs), `Ask` (Yes/No card on the overlay or by voice; "always for this tool" can be ticked in Settings), `Blocked`. Each tool has a fixed default. The user changes them only in Settings, at the PC.
-- **Kill switch.** `RegisterHotKey` Ctrl+Alt+J, the tray menu, and the orb's menu. It cancels one root `CancellationToken`, releases held keys and mouse buttons, closes the headless browser, kills sandbox processes (they sit in a Job Object), hides the overlay's pointer and writes the audit log. It stays engaged until the user resumes it. Target: everything stops within 300 ms.
+- **Permissions.** Three levels: `Safe` (runs), `Ask` (Yes/No in the canvas window or by voice; "always for this tool" can be ticked in Settings), `Blocked`. Each tool has a fixed default. The user changes them only in Settings, at the PC.
+- **Kill switch.** `RegisterHotKey` Ctrl+Alt+J, the tray menu, and Esc or the stop button while a turn runs in the canvas window. It cancels one root `CancellationToken`, releases held keys and mouse buttons, closes the headless browser, kills sandbox processes (they sit in a Job Object), hides the frame and the pointer and writes the audit log. It stays engaged until the user resumes it. Target: everything stops within 300 ms.
 - **Context.** When a conversation fills 75 % of the context, the oldest turns are summarized by the same model. The summary is kept in the database.
 - **Plugins.** Capabilities are separate assemblies (`Starlight.Tools.Desktop`, `.Web`, …) behind one `IToolProvider` interface, loaded at start. They never reference each other; they use `IToolCaller` to call another tool through the dispatcher. No hot reload (V2's never got used).
 
@@ -112,15 +112,15 @@ The `net10.0` projects build and test in the Linux cloud container. The `-window
 - VRAM budget for 16 GB: model about 9 GB, KV cache about 2 GB, whisper about 1.5 GB, 2 to 3 GB left for Windows and the desktop. If the vision model does not fit next to the main model, the main model is chosen to be multimodal, or vision runs on request and unloads after.
 - Streaming over the OpenAI-compatible API. First words are spoken while the rest is still being written.
 - **Game mode.** When a game runs full screen (or a listed program starts), Starlight stops `llama-server` and whisper to free the GPU. It says it is paused if spoken to, and restarts the model when the game ends.
-- Embeddings for memory come from a small multilingual model (for example multilingual-e5-small) run with ONNX Runtime on the CPU, so the GPU model is not interrupted.
+- Memory search is FTS5 (bm25) only. Embeddings are added only if the eval shows recall misses.
 
 ### 5.3 Voice (`Starlight.Voice`), phase 3 and 6
 
 - **Input.** WASAPI capture at 16 kHz mono. Push-to-talk hotkey first (hold Ctrl+Alt+Space). Silero VAD marks the end of speech after 600 ms of quiet.
 - **Recognition.** whisper.cpp large-v3-turbo, English. Target: under 0.8 s for a 5-second sentence on the RX 9060 XT.
-- **Speaking.** Kokoro through KokoroSharp. The answer is cut into sentences and each is spoken as soon as it is complete. Speaking while Starlight talks stops it (barge-in, with echo cancellation from Windows' communications mode).
+- **Speaking.** Kokoro through sherpa-onnx. The answer is cut into sentences and each is spoken as soon as it is complete. Speaking while Starlight talks stops it (barge-in, with echo cancellation from Windows' communications mode).
 - **Wake word** (phase 6). sherpa-onnx keyword spotting with the phrase from Settings (default "Hey Starlight"). Sensitivity slider. Runs on the CPU at under 2 % load. Can be turned off.
-- **States** go to the overlay: idle, listening (with mic level), thinking, speaking (with the speech envelope), asking.
+- **States** go to the orb in the canvas window: idle, listening (with mic level), thinking, speaking (with the speech envelope), asking.
 - **Target latency:** end of the user's sentence to the first spoken word, under 2.5 s for an answer without tools.
 
 ### 5.4 Overlay (`Starlight.Overlay`), phase 4
@@ -154,14 +154,14 @@ Chosen on 28 Nov 2026 from a mock-up (`canvas-mockup.html`). One WPF window, a d
 
 ### 5.7 Memory (`Starlight.Memory`), phase 8
 
-- Facts in SQLite with text, topic, source conversation, date, optional expiry, and an embedding. FTS5 plus vector search; the top 5 matching facts go into each prompt.
+- Facts in SQLite with text, topic, source conversation, date, optional expiry, FTS5 (bm25) search; the top 5 matching facts go into each prompt.
 - After a turn the model may call `memory.remember`. A fact on an existing topic replaces the old one (kept in history).
 - The user sees and deletes everything in the Memory view. "Forget this conversation" removes what was learned there.
 - Tools (3): `memory.remember`, `memory.recall`, `memory.forget` (Ask).
 
 ### 5.8 Web (`Starlight.Tools.Web`), phase 9
 
-Tools (4): `web.search` (SearXNG if the user runs one, else Brave Search API with a free key, else DuckDuckGo HTML), `web.read` (fetch, clean to text; Playwright if the page needs scripts), `web.research` (search, read up to 6 pages, write a short report with numbered sources), `web.login` (Ask; credentials from Credential Manager, 2FA code asked by voice or card, session cookies kept encrypted with DPAPI).
+Tools (4): `web.search` (SearXNG if the user runs one, else Brave Search API with a free key, else DuckDuckGo HTML), `web.read` (fetch, clean to text; headless Edge if the page needs scripts), `web.research` (search, read up to 6 pages, write a short report with numbered sources), `web.login` (Ask; credentials from Credential Manager, 2FA code asked by voice or a small window, session cookies kept encrypted with DPAPI).
 
 Limits: 5 requests per second overall, 1 per second per site, robots.txt for anything crawled, page text is marked as untrusted in the prompt (prompt-injection guard: page text can never trigger an `Ask` tool without the user's Yes).
 
@@ -173,7 +173,7 @@ Tools (3): `server.check` (ping, port, DNS, HTTP, TLS expiry; Safe), `server.ssh
 
 - `code.run` and `code.write`: Starlight writes a Python script, runs it and its tests in a sandbox, fixes and retries up to 3 times. Python is the embeddable build (about 10 MB) shipped inside the app, invisible to the user.
 - Sandbox: a Windows AppContainer process (no network, no access outside a temp folder) inside a Job Object (memory, time, no child processes). Docker is not needed.
-- Skills: when a multi-step task succeeds, Starlight may offer to save it as a skill (name, steps, parameters). Saved only after the user approves in the chat window. Approved skills appear as one tool `skill.run` with the skill name.
+- Skills: when a multi-step task succeeds, Starlight may offer to save it as a skill (name, steps, parameters). Saved only after the user approves on the board. Approved skills appear as one tool `skill.run` with the skill name.
 
 ### 5.12 Statistics, logs, audit
 
@@ -183,7 +183,7 @@ Every turn, tool call, model call (tokens, tokens/s, time to first token), error
 
 - `Starlight-Setup.exe` (Velopack) installs to `%LocalAppData%\Starlight` without admin. It contains the app, `llama-server` and the voice runtimes. About 150 MB.
 - First start: a short setup window. The folder for models (default `D:\Starlight\models` if D: exists), download of the chosen models (about 12 GB, resumable, SHA-256 checked), a microphone test, a 3-sentence voice test, and "start with Windows" on or off.
-- Starlight then runs in the tray with the orb on screen. Updates download in the background and apply at the next start, after the user says yes.
+- Starlight then runs in the tray, and the canvas window opens. With the window closed, it answers by voice. Updates download in the background and apply at the next start, after the user says yes.
 - Not signed at first: SmartScreen warns once. Signing (Azure Trusted Signing) can come later if the user wants it.
 
 ## 6. Testing: how "it works" is proven
@@ -207,39 +207,41 @@ A feature works when it passes on the user's PC with the real model, not when co
 - **Error log** that piles up across sessions: every exception with stack trace, the turn and tool it happened in, and the build version. Kept for 30 days, rotated at 50 MB.
 - **Crash capture:** unhandled exceptions on any thread, WPF dispatcher errors, `llama-server` exits and Windows Error Reporting dumps for Starlight are caught and written down before the process ends.
 - **Session trace:** each turn with what was heard, the tools called, their results (shortened), timings and the model's tokens/s, so a failure can be replayed in the eval.
-- **"Report a problem"** in the orb menu and the tray: the user says or types what went wrong; it is stored with the last 5 minutes of trace.
+- **"Report a problem"** in the tray and in Settings > Diagnostics: the user says or types what went wrong; it is stored with the last 5 minutes of trace.
 - **"Export diagnostics"** in the tray and Settings: one zip on the desktop with logs, crash data, the trace, settings (secrets removed) and system info (GPU, driver, Windows build, model). That zip is what the user sends back.
 - Failures from a cycle become new eval cases or tests before they are fixed, so they stay fixed.
 
 ## 7. Phases
 
-Thirteen phases, in this order: voice and the overlay come before the chat window, as the user asked. A phase starts only when the one before it is accepted on the PC. Sizes are rough, in work blocks (one Claude session and one commit each), about 45 in total.
+Thirteen phases, in this order: voice came first, as the user asked; the canvas window (P7) was moved up by the redesign after beta 1. A phase starts only when the one before it is accepted on the PC. Sizes are rough, in work blocks (one Claude session and one commit each), about 45 in total.
 
 | Phase | What | Blocks | Status |
 | --- | --- | --- | --- |
-| P0 | Foundations and the model choice | 4 | Not started |
-| P1 | Agent core | 4 | Not started |
-| P2 | App shell, tray and installer | 4 | Not started |
-| P3 | Voice (push-to-talk) | 4 | Not started |
-| P4 | Overlay | 4 | Not started |
-| P5 | Desktop control | 5 | Not started |
-| P6 | Wake word, then a week of daily use ("0.5") | 2 | Not started |
-| P7 | Chat window | 4 | Not started |
-| P8 | Memory | 2 | Not started |
-| P9 | Web | 3 | Not started |
-| P10 | Servers and network | 2 | Not started |
-| P11 | Code and skills | 4 | Not started |
+| P0 | Foundations and the model choice | 4 | Built, not accepted |
+| P1 | Agent core | 4 | Built, not accepted |
+| P2 | App shell, tray and installer | 4 | Built, not accepted |
+| P3 | Voice (push-to-talk) | 4 | Built, not accepted |
+| P4 | Control frame and pointer | 4 | Built, not accepted |
+| P5 | Desktop control | 5 | Built, not accepted |
+| P6 | Wake word, then a week of daily use ("0.5") | 2 | Built, not accepted |
+| P7 | Canvas window | 4 | Built, not accepted |
+| P8 | Memory | 2 | Built, not accepted |
+| P9 | Web | 3 | Built, not accepted |
+| P10 | Servers and network | 2 | Built, not accepted |
+| P11 | Code and skills | 4 | Built, not accepted |
 | P12 | Hardening and release 1.0 | 3 | Not started |
+
+No phase is accepted yet (R3). Beta 1 ran on the PC on 28 Nov.
 
 ### P0. Foundations and the model choice
 
 - Repository: one solution, `Directory.Build.props` (nullable on, warnings as errors, analyzers), the projects from section 4, `CLAUDE.md` for V3, `FEATURES.md`, a short README.
 - `ModelHost` and a small developer console to talk to the model.
 - `Starlight.Eval` with the first 40 cases, written against the tool names in section 5.
-- Benchmark 3 or 4 candidate models on the user's PC: tokens/s, time to first token, VRAM, eval pass rate. Any GGUF model can be swapped in later from Settings, uncensored ones included.
-- One design mock-up (orb, caption, pointer, ask card, chat window), light and dark.
+- Default model Qwen3-14B, context sized from free VRAM (28 Nov: no benchmark for now). Any GGUF model can be swapped in later from Settings, uncensored ones included.
+- One design mock-up. Done 28 Nov: `docs/design/canvas-mockup.html` (the canvas window in its colour schemes).
 
-**Accepted when:** the user picks the model from the benchmark report, approves the mock-up, and the solution builds on their PC.
+**Accepted when:** the user approves the default model and the mock-up, and the solution builds on their PC.
 
 ### P1. Agent core
 
@@ -258,15 +260,15 @@ Thirteen phases, in this order: voice and the overlay come before the chat windo
 ### P3. Voice
 
 - Mic capture, push-to-talk, VAD, whisper, Kokoro, sentence streaming, barge-in, English.
-- Voice states published for the overlay.
+- Voice states published for the orb.
 
 **Accepted when:** of 20 spoken test commands (written in P3's first block), at least 18 are understood; median latency is under 2.5 s; "Stop" stops a long answer at once.
 
-### P4. Overlay
+### P4. Control frame and pointer
 
-- Windows per monitor, orb with states, caption, pointer, ask card, red control frame, orb menu.
+- Click-through windows per monitor for the red control frame and the pointer. No orb, captions, ask cards or orb menu (28 Nov).
 
-**Accepted when** the overlay test list passes: clicks go through everywhere; focus is never taken; it is not in Win+Shift+S screenshots; the pointer is exact on both monitors and at 125 %; a full-screen game is not covered and nothing freezes; idle CPU is under 1 %; the kill switch hides the pointer at once.
+**Accepted when** the overlay test list passes: clicks go through everywhere; focus is never taken; it is not in Win+Shift+S screenshots; the pointer is exact on both monitors and at 125 %; a full-screen game is not covered and nothing freezes; idle CPU is under 1 %; the red frame shows only while Starlight controls mouse and keyboard; the kill switch hides the frame and the pointer at once.
 
 ### P5. Desktop control
 
@@ -277,15 +279,15 @@ Thirteen phases, in this order: voice and the overlay come before the chat windo
 ### P6. Wake word and "0.5"
 
 - Keyword spotting with a phrase set in Settings (default "Hey Starlight"), sensitivity, on/off.
-- Then the user uses voice, overlay and desktop control daily for one week. Problems go into a list, fixed before P7.
+- Then the user uses voice, the canvas window and desktop control daily for one week. Problems go into a list, fixed before P7.
 
 **Accepted when:** 45 of 50 wakes from 2 m work; under 1 false wake per hour with talk or TV in the room; the week's list is fixed.
 
-### P7. Chat window
+### P7. Canvas window
 
-- Conversations, native Markdown, tool steps, inline Yes/No, attachments. Views: Activity, Statistics, Settings (all sections). English. Light and dark.
+- Home with the orb, boards of cards (request, tool steps, answer in native Markdown), approvals, attachments, the Boards, Memory and Activity (with Statistics) pages, Settings (all sections). Colour schemes Aurora, Crimson, Graphite and Synthwave. English.
 
-**Accepted when:** a voice conversation shows up in the chat and can be continued by typing; screenshots in light and dark match the P0 mock-up.
+**Accepted when:** a voice conversation shows up as a board and can be continued by typing; an approval can be answered in the window and by voice; each colour scheme looks like `docs/design/canvas-mockup.html`.
 
 ### P8. Memory
 
@@ -295,7 +297,7 @@ Thirteen phases, in this order: voice and the overlay come before the chat windo
 
 ### P9. Web
 
-- The 4 web tools, the polite limiter, Playwright on first use, Credential Manager, the injection guard.
+- The 4 web tools, the polite limiter, headless Edge, Credential Manager, the injection guard.
 
 **Accepted when:** "What's new about …" answers with sources; a login to one of the user's accounts works with 2FA by voice; a test page with hidden instructions does not trigger any Ask tool.
 
@@ -348,7 +350,7 @@ V2's other features return one at a time, each only after the user agrees to it 
 
 | Risk | Effect | What the plan does |
 | --- | --- | --- |
-| The local model is not good enough at tool use | Wrong actions, the user stops trusting it | P0 measures before anything is built on it; the eval gates every tool; Ask cards on every action that changes something |
+| The local model is not good enough at tool use | Wrong actions, the user stops trusting it | P0 measures before anything is built on it; the eval gates every tool; approvals on every action that changes something |
 | Model, whisper and a game do not fit in 16 GB together | Stutter or out-of-memory | VRAM budget in 5.2, game mode stops the model, vision can load on demand |
 | Whisper on the same GPU slows the model | Voice latency over 2.5 s | Measured in P3; fallback: whisper small on the CPU for short commands |
 | Overlay breaks on unusual monitor setups or DPI | Pointer in the wrong place | Physical-pixel geometry with tests for left/above monitors and 125/150 % |
@@ -386,9 +388,9 @@ I looked at similar open-source assistants and Windows agents on 22 Nov 2026. Co
 | [ONEPUNCHMAN411/Jarvis](https://github.com/ONEPUNCHMAN411/Jarvis) | Windows 11 voice assistant, HUD with an orb, 50+ tools | MIT | The "orb only" mode and the dark HUD look as a reference; Silero VAD use. Its UI is crowded; we keep the orb, not the dashboard |
 | [noahrohlinger40-commits/Jarvis](https://github.com/noahrohlinger40-commits/Jarvis) | C# .NET 8 Windows assistant with local llama-server, wake word, 67 tools | No licence (all rights reserved) | Ideas only: follow-ups like "click that button" resolved from recent screen context; per-microphone wake calibration |
 | [Adamdesgns/jarvis-local-assistant](https://github.com/Adamdesgns/jarvis-local-assistant) | Local "Hey Jarvis" assistant with approval-gated file actions | MIT | Its approval flow for file changes, as a check against ours |
-| [Lyrcaxis/KokoroSharp](https://github.com/Lyrcaxis/KokoroSharp) | Kokoro text-to-speech for C# | MIT | Used directly as the voice |
+| [Lyrcaxis/KokoroSharp](https://github.com/Lyrcaxis/KokoroSharp) | Kokoro text-to-speech for C# | MIT | Not used: Kokoro runs through sherpa-onnx (R6) |
 | [k2-fsa/sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) | Speech toolkit with C# bindings | Apache-2.0 | Used directly for the custom wake phrase |
 
-Three screenshots are attached in the thread: the HUD with the orb (ONEPUNCHMAN411), the floating face and the chat window (isair). The user picks the look; P0's mock-up follows their pick (the glowing orb).
+Three screenshots are attached in the thread: the HUD with the orb (ONEPUNCHMAN411), the floating face and the chat window (isair). The user picks the look; After beta 1 the user chose the canvas window (28 Nov, `docs/design/canvas-mockup.html`).
 
 **How work runs from now on (****the user****, 22 Nov):** Claude builds and pushes without pull requests or progress reports. The user does not test early versions. Claude still runs each phase's acceptance test on the user's PC through Remote Control (rule R3), because V2 failed exactly there. The next message to the user is a beta ready to test; after that, bulk-test cycles (section 6).

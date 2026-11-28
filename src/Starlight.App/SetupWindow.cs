@@ -85,7 +85,12 @@ internal sealed class SetupWindow : FluentWindow, IDisposable
 
         p.Children.Add(Heading("5. Startup"));
         var autostart = new ToggleSwitch { IsChecked = core.Settings.Current.General.StartWithWindows, Content = "Start Starlight when Windows starts" };
-        autostart.Click += (_, _) => core.Settings.Update(s => s.General.StartWithWindows = autostart.IsChecked == true);
+        autostart.Click += (_, _) =>
+        {
+            var on = autostart.IsChecked == true;
+            core.Settings.Update(s => s.General.StartWithWindows = on);
+            StartWithWindows.TryApply(on);
+        };
         p.Children.Add(autostart);
 
         var done = new Button { Content = "Done", Appearance = ControlAppearance.Primary, MinWidth = 120, Margin = new Thickness(0, 24, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };

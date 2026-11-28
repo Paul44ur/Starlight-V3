@@ -46,7 +46,7 @@ Expand-Archive $Python -DestinationPath (Join-Path $publish "runtime\python") -F
 Copy-Item (Join-Path $root "THIRD-PARTY-NOTICES.md") $publish
 
 dotnet tool restore
-dotnet vpk pack --packId Starlight --packVersion $Version --packDir $publish --mainExe Starlight.exe `
+dotnet vpk pack --packId Starlight --packVersion $Version --packDir $publish --runtime win-x64 --mainExe Starlight.exe `
     --packTitle Starlight --icon (Join-Path $root "src\Starlight.App\Assets\starlight.ico") --outputDir (Join-Path $out "release")
 if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
 Write-Host "Done: $(Join-Path $out 'release')"

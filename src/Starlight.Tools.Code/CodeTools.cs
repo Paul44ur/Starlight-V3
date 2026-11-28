@@ -111,7 +111,7 @@ public sealed partial class CodeTools(ISandbox sandbox, string dataRoot) : ITool
         string? backup = null;
         if (target is not null)
         {
-            backup = Path.Combine(BackupsDir, $"{key}-{DateTime.Now:yyyyMMdd-HHmmss}");
+            backup = Path.Combine(BackupsDir, $"{key}-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}");
             CopyFolder(target, backup, ct);
             PruneBackups();
         }

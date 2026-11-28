@@ -11,7 +11,7 @@ using TextBox = Wpf.Ui.Controls.TextBox;
 
 namespace Starlight.App;
 
-/// <summary>The Boards page (it replaces the conversation list), Memory and Activity.</summary>
+/// <summary>The Boards page, Memory and Activity.</summary>
 internal sealed partial class CanvasWindow
 {
     private static Grid PageFrame(string title, string hint, UIElement? top, UIElement body)

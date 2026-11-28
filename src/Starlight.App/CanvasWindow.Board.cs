@@ -128,7 +128,7 @@ internal sealed partial class CanvasWindow
 
     private DockPanel BoardHeader(Conversation c, int cardCount)
     {
-        var info = _core.Db.ListConversations().FirstOrDefault(x => x.Id == c.Id);
+        var info = _core.Db.GetConversation(c.Id);
         var head = new DockPanel { Margin = new Thickness(28, 14, 28, 6) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         if (info is not null)
@@ -145,7 +145,6 @@ internal sealed partial class CanvasWindow
         var when = info is null ? "not saved yet" : info.Updated.ToLocalTime().ToString("d MMM, HH:mm", CultureInfo.CurrentCulture);
         title.Children.Add(new TextBlock { Text = $"   {when} · {cardCount} cards{(info?.Pinned == true ? " · pinned" : "")}", FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center }.Use(TextBlock.ForegroundProperty, Theme.Label));
         head.Children.Add(title);
-        Grid.SetColumnSpan(head, 1);
         return head;
     }
 

@@ -114,7 +114,7 @@ internal sealed class Shell : IDisposable
         _tray.ForceCreate();
         _overlay.Show();
         RegisterHotkeys();
-        StartWithWindows.Apply(_core.Settings.Current.General.StartWithWindows);
+        StartWithWindows.TryApply(_core.Settings.Current.General.StartWithWindows);
         _ = Task.Run(StartVoice);
         _watcher.Start();
         StartGameMode();

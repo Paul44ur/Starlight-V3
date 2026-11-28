@@ -17,6 +17,9 @@ namespace Starlight.App;
 /// <summary>Renders an answer's Markdown as native WPF text (no browser): paragraphs, headings, lists, code, tables, links.</summary>
 internal static class MarkdownView
 {
+    /// <summary>Quote, table and rule lines follow the colour scheme.</summary>
+    private static Brush Lines => System.Windows.Application.Current?.TryFindResource(Theme.AccentLine) as Brush ?? Brushes.Gray;
+
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().UseEmphasisExtras().Build();
     private static readonly FontFamily Mono = new("Cascadia Mono, Consolas");
 
@@ -79,7 +82,7 @@ internal static class MarkdownView
                 }
                 return list;
             case QuoteBlock q:
-                var section = new Section { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(10, 0, 0, 0), Margin = new Thickness(0, 0, 0, 8) };
+                var section = new Section { BorderBrush = Lines, BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(10, 0, 0, 0), Margin = new Thickness(0, 0, 0, 8) };
                 foreach (var child in q)
                 {
                     if (Block(child, codeBackground) is { } b)
@@ -89,7 +92,7 @@ internal static class MarkdownView
                 }
                 return section;
             case MdTable t:
-                var table = new WpfTable { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 8), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(0.5) };
+                var table = new WpfTable { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 8), BorderBrush = Lines, BorderThickness = new Thickness(0.5) };
                 var group = new TableRowGroup();
                 foreach (var row in t.OfType<Markdig.Extensions.Tables.TableRow>())
                 {
@@ -101,14 +104,14 @@ internal static class MarkdownView
                         {
                             AddInlines(cp.Inlines, pb.Inline, codeBackground);
                         }
-                        tr.Cells.Add(new System.Windows.Documents.TableCell(cp) { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(0.5) });
+                        tr.Cells.Add(new System.Windows.Documents.TableCell(cp) { BorderBrush = Lines, BorderThickness = new Thickness(0.5) });
                     }
                     group.Rows.Add(tr);
                 }
                 table.RowGroups.Add(group);
                 return table;
             case ThematicBreakBlock:
-                return new Paragraph { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(0, 0.5, 0, 0), Margin = new Thickness(0, 4, 0, 8) };
+                return new Paragraph { BorderBrush = Lines, BorderThickness = new Thickness(0, 0.5, 0, 0), Margin = new Thickness(0, 4, 0, 8) };
             default:
                 return null;
         }

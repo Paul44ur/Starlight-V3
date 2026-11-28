@@ -65,7 +65,7 @@ public sealed class SkillStore
         Exec(c, "DELETE FROM skill_drafts WHERE id=$id", ("$id", id));
     }
 
-    /// <summary>The user's yes in the chat window: the draft becomes a skill under the given name.</summary>
+    /// <summary>The user's yes on the board: the draft becomes a skill under the given name.</summary>
     public Skill Approve(long draftId, string name)
     {
         var draft = Drafts().FirstOrDefault(d => d.Id == draftId) ?? throw new InvalidOperationException("The offer is gone.");

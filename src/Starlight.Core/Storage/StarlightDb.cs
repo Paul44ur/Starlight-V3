@@ -129,6 +129,19 @@ public sealed class StarlightDb : IAuditSink
         return json is null ? null : JsonSerializer.Deserialize<List<ChatMessage>>(json, MessageJson);
     }
 
+    /// <summary>One conversation's title and dates, however old it is. Null when it was never saved.</summary>
+    public ConversationInfo? GetConversation(string id)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT id,title,created,updated,pinned FROM conversations WHERE id=$id";
+        cmd.Parameters.AddWithValue("$id", id);
+        using var r = cmd.ExecuteReader();
+        return r.Read()
+            ? new ConversationInfo(r.GetString(0), r.GetString(1), DateTimeOffset.Parse(r.GetString(2), System.Globalization.CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(3), System.Globalization.CultureInfo.InvariantCulture), r.GetInt32(4) == 1)
+            : null;
+    }
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA2100", Justification = "Every SQL text here is a constant; values go in as parameters.")]
     public List<ConversationInfo> ListConversations(string? search = null, int limit = 200)
     {

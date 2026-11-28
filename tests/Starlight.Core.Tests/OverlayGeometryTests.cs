@@ -24,9 +24,9 @@ public sealed class OverlayGeometryTests
     }
 
     [Fact]
-    public void Orb_sits_top_centre_of_the_primary_monitor()
+    public void Pointer_starts_top_centre_of_the_primary_monitor()
     {
-        Assert.Equal((960, 64), OverlayGeometry.OrbCenter([Left125, Main], 96, 16));
+        Assert.Equal((960, 64), OverlayGeometry.PointerStart([Left125, Main], 96, 16));
     }
 
     [Fact]

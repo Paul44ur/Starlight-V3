@@ -18,7 +18,6 @@ internal static class Theme
     public const string Accent = "Sl.Accent";
     public const string AccentLine = "Sl.AccentLine";
     public const string AccentSoft = "Sl.AccentSoft";
-    public const string Grid = "Sl.Grid";
     public const string Title = "Sl.Title";
     public const string Text = "Sl.Text";
     public const string Label = "Sl.Label";
@@ -44,7 +43,6 @@ internal static class Theme
         r[Accent] = Brush(p.Accent);
         r[AccentLine] = Brush(p.Accent, 0.45);
         r[AccentSoft] = Brush(p.Accent, 0.16);
-        r[Grid] = Brush(p.Accent, 0.14);
         r[Title] = Brush(p.Title);
         r[Text] = Brush(p.Text);
         r[Label] = Brush(p.Label);

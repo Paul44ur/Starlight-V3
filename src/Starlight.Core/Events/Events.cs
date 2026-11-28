@@ -24,9 +24,11 @@ public sealed record ScreenRect(int X, int Y, int Width, int Height)
 {
     public int CenterX => X + Width / 2;
     public int CenterY => Y + Height / 2;
+
+    public bool Contains(int x, int y) => x >= X && x < X + Width && y >= Y && y < Y + Height;
 }
 
-/// <summary>Draw the pointer from the orb to a target. Exact = found by UI Automation; otherwise a guess (dashed).</summary>
+/// <summary>Draw the pointer (a line and a frame) to a target. Exact = found by UI Automation; otherwise a guess (dashed).</summary>
 public sealed record PointAt(ScreenRect Target, string Label, bool Exact, TimeSpan Duration) : StarlightEvent;
 public sealed record ClearPointer : StarlightEvent;
 
@@ -40,8 +42,8 @@ public sealed record Notice(string Text, NoticeLevel Level = NoticeLevel.Info) :
 public sealed record UserNotification(string Title, string Text) : StarlightEvent;
 public enum NoticeLevel { Info, Warning, Error }
 
-/// <summary>Model server status for the tray and the chat window.</summary>
+/// <summary>Model server status for the tray and the main window.</summary>
 public sealed record ModelStatus(string Status, string? Detail = null) : StarlightEvent;
 
-/// <summary>Starlight offers to save the steps of a turn as a skill; the chat window asks the user.</summary>
+/// <summary>Starlight offers to save the steps of a turn as a skill; the main window asks the user.</summary>
 public sealed record SkillOffered(long DraftId, string ConversationId, string Name) : StarlightEvent;

@@ -47,7 +47,7 @@ public sealed class KillSwitch(EventHub events) : IDisposable
             cleanups = [.. _cleanups];
         }
         Log.Warning("Kill switch engaged: {Reason}", reason);
-        try { cts.Cancel(); } catch (AggregateException ex) { Log.Error(ex, "A cancel callback failed"); }
+        try { cts.Cancel(); } catch (AggregateException ex) { Log.Error(ex, "A cancel callback failed"); } catch (ObjectDisposedException) { /* A resume came in between: nothing left to cancel. */ }
         foreach (var (name, cleanup) in cleanups)
         {
             var run = Task.Run(() =>

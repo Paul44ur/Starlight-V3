@@ -55,7 +55,7 @@ public sealed class MemoryStore
         {
             Exec(c, "INSERT INTO facts_history(fact_id,text,topic,conversation,changed,reason) VALUES($id,$x,$t,$c,$n,'replaced')",
                 ("$id", old.Id), ("$x", old.Text), ("$t", old.Topic), ("$c", old.Conversation), ("$n", now));
-            Exec(c, "UPDATE facts SET text=$x, conversation=$c, updated=$n WHERE id=$id", ("$x", text), ("$c", conversation), ("$n", now), ("$id", old.Id));
+            Exec(c, "UPDATE facts SET text=$x, conversation=COALESCE($c, conversation), updated=$n WHERE id=$id", ("$x", text), ("$c", conversation), ("$n", now), ("$id", old.Id));
         }
         else
         {

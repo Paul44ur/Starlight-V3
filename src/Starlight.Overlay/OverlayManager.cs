@@ -87,7 +87,7 @@ public sealed partial class OverlayManager : IDisposable
         {
             return;
         }
-        var (ox, oy) = OverlayGeometry.OrbCenter(_monitors, 0, PointerStartDip);
+        var (ox, oy) = OverlayGeometry.PointerStart(_monitors, 0, PointerStartDip);
         foreach (var l in _layers)
         {
             l.DrawPointer(ox, oy, e.Target, e.Label, e.Exact);
