@@ -17,7 +17,8 @@ starting a phase. The user's decisions are in its section 9.
   Control). Green tests in the cloud are not "done".
 - **R4.** One installer, one `Starlight.exe`, native windows. The only child processes are the
   model server, the code sandbox and a headless browser, all in a Job Object.
-- **R5.** One visual design (the glowing orb, chosen 22 Nov), frozen until 1.0.
+- **R5.** One visual design: the canvas window with the orb at its centre (chosen 28 Nov, replacing
+  the overlay), in four colour schemes. Frozen until 1.0.
 - **R6.** One way per job: one model runtime, one UI toolkit, one settings store.
 - **R7.** Every setting is in the Settings window. The user never edits files.
 - **R8.** Keep `PROGRESS.md` up to date every few implementations: what is done and verified

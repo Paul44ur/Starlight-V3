@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starlight Canvas mock-up</title>
+<style>
+:root {
+  --hud: #3cc8ff; --hud-soft: color-mix(in srgb, var(--hud) 16%, transparent); --hud-line: color-mix(in srgb, var(--hud) 45%, transparent);
+  --ink: #e8f7ff; --dim: #7fa9c2; --page: #05070b; --muted: #8b93a5;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: #e9ecf2; font-size: 14px; line-height: 1.45; }
+header { max-width: 1200px; margin: 0 auto; padding: 24px 16px 8px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-end; }
+header h1 { margin: 0; font-size: 21px; font-weight: 600; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 640px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { font: inherit; background: #121722; color: #e9ecf2; border: 1px solid #263044; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.tabs button.on { background: #3cc8ff; color: #031018; border-color: #3cc8ff; }
+main { max-width: 1200px; margin: 0 auto; padding: 8px 16px 48px; }
+.note { color: #c3cbd8; margin: 8px 0 14px; max-width: 860px; min-height: 42px; }
+
+.stage { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; border: 1px solid #1d2433;
+  background: radial-gradient(120% 90% at 20% 10%, #33476a 0, #1c2539 42%, #0f141f 100%); container-type: inline-size; }
+/* fake desktop */
+.desk .win { position: absolute; left: 7%; top: 9%; width: 50%; height: 60%; border-radius: 8px; background: #eef1f6; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.desk .win::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 8%; background: #d4dae5; border-radius: 8px 8px 0 0; }
+.desk .win i { position: absolute; left: 6%; height: 3%; border-radius: 2px; background: #c2cad8; }
+.desk .win2 { left: 52%; top: 22%; width: 40%; height: 52%; background: #f7f7f9; }
+.desk .bar { position: absolute; inset: auto 0 0 0; height: 6%; background: rgba(18,22,32,.88); }
+
+.scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .5s; }
+.scene.on { opacity: 1; pointer-events: auto; }
+
+/* HUD pieces */
+.veil { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(3,10,20,.55), rgba(3,10,20,.15) 55%, transparent 75%); }
+.veil.strong { background: radial-gradient(circle at 50% 50%, rgba(3,10,20,.82), rgba(3,10,20,.55) 60%, rgba(3,10,20,.35)); }
+.orb { position: absolute; width: 11cqw; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 9%, var(--hud) 34%, color-mix(in srgb, var(--hud) 0%, transparent) 70%); box-shadow: 0 0 4cqw var(--hud-soft); animation: breathe 3s ease-in-out infinite; }
+.ring { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid var(--hud-line); pointer-events: none; }
+.ring.a { width: 17cqw; aspect-ratio: 1; border-color: var(--hud) transparent var(--hud-line) transparent; animation: spin 7s linear infinite; }
+.ring.b { width: 24cqw; aspect-ratio: 1; border-style: dashed; opacity: .5; animation: spin 24s linear infinite reverse; }
+.ticks { position: absolute; width: 30cqw; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: repeating-conic-gradient(var(--hud-line) 0 .6deg, transparent .6deg 6deg); -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%); mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%); opacity: .6; }
+@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes breathe { 50% { transform: translate(-50%, -50%) scale(1.05); } }
+.cap { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; color: var(--ink); font-size: 1.45cqw; max-width: 56%; text-shadow: 0 1px 8px #000; }
+.cap small { display: block; color: var(--dim); font-size: 1.05cqw; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .4cqw; }
+.read { position: absolute; color: var(--dim); font-size: .95cqw; letter-spacing: .14em; text-transform: uppercase; }
+.read b { display: block; color: var(--ink); font-size: 1.25cqw; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.bracket { position: absolute; width: 3cqw; height: 3cqw; border: 1.5px solid var(--hud-line); }
+.hint { position: absolute; left: 50%; transform: translateX(-50%); color: var(--dim); font-size: 1cqw; white-space: nowrap; }
+kbd { font: .95cqw "Cascadia Mono", Consolas, monospace; border: 1px solid var(--hud-line); border-radius: .4cqw; padding: 0 .4cqw; color: var(--ink); }
+
+/* cards */
+.card { position: absolute; width: 19cqw; padding: 1cqw 1.2cqw; border-radius: 1cqw; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--hud-line);
+  color: var(--ink); font-size: 1.05cqw; backdrop-filter: blur(6px); box-shadow: 0 0 2cqw color-mix(in srgb, var(--hud) 8%, transparent); }
+.card h4 { margin: 0 0 .3cqw; font-size: 1.2cqw; font-weight: 600; display: flex; justify-content: space-between; gap: .6cqw; }
+.card h4 span { color: var(--dim); font-weight: 500; font-size: .9cqw; letter-spacing: .1em; text-transform: uppercase; }
+.card p { margin: 0; color: var(--body); }
+.card .row { display: flex; justify-content: space-between; color: var(--body); border-top: 1px dashed color-mix(in srgb, var(--hud) 22%, transparent); padding-top: .35cqw; margin-top: .35cqw; }
+.card.done { border-color: var(--ok); }
+.card.done h4 span { color: var(--ok); }
+.card.work h4 span { color: var(--warn); }
+.card.sel { box-shadow: 0 0 0 2px var(--hud), 0 0 3cqw color-mix(in srgb, var(--hud) 25%, transparent); }
+.bar-p { height: .35cqw; border-radius: .35cqw; background: color-mix(in srgb, var(--hud) 15%, transparent); margin-top: .5cqw; overflow: hidden; }
+.bar-p i { display: block; height: 100%; width: 60%; background: var(--hud); }
+svg.links { position: absolute; inset: 0; width: 100%; height: 100%; }
+svg.links path { fill: none; stroke: var(--hud-line); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+svg.links path.flow { stroke: var(--hud); stroke-dasharray: 4 6; animation: flow 1.2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -20; } }
+
+/* board */
+.board { position: absolute; inset: 0; background-color: var(--bg); background-image: radial-gradient(color-mix(in srgb, var(--hud) 16%, transparent) 1px, transparent 1px); background-size: 2.2cqw 2.2cqw; }
+.board .top { position: absolute; left: 6.5cqw; right: 1.5cqw; top: 1.2cqw; display: flex; justify-content: space-between; align-items: center; color: var(--dim); font-size: 1.05cqw; }
+.board .top b { color: var(--ink); font-size: 1.5cqw; font-weight: 600; margin-right: 1cqw; }
+.board .top .chips { display: flex; gap: .6cqw; }
+.board .top .chips span { border: 1px solid var(--hud-line); border-radius: 999px; padding: .15cqw .8cqw; }
+.board .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 5cqw; border-right: 1px solid color-mix(in srgb, var(--hud) 18%, transparent); display: flex; flex-direction: column; align-items: center; gap: 1.3cqw; padding-top: 1.4cqw; color: var(--dim); font-size: 1.5cqw; background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.board .rail span.on { color: var(--ink); text-shadow: 0 0 1cqw var(--hud); }
+.board .rail .gap { flex: 1; }
+.board .panel { position: absolute; right: 0; top: 4.2cqw; bottom: 0; width: 23cqw; border-left: 1px solid color-mix(in srgb, var(--hud) 18%, transparent); background: color-mix(in srgb, var(--panel) 88%, transparent); padding: 1.3cqw; font-size: 1.05cqw; color: var(--body); display: flex; flex-direction: column; gap: .8cqw; }
+.board .panel h5 { margin: 0; color: var(--ink); font-size: 1.3cqw; }
+.board .panel .src { border: 1px solid color-mix(in srgb, var(--hud) 22%, transparent); border-radius: .7cqw; padding: .6cqw .8cqw; }
+.board .panel .src small { color: var(--dim); display: block; }
+.board .ask { position: absolute; left: 8cqw; right: 26cqw; bottom: 1.6cqw; display: flex; align-items: center; gap: 1cqw; padding: .9cqw 1.2cqw; border-radius: 1.4cqw; border: 1px solid var(--hud-line); background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--dim); font-size: 1.15cqw; }
+.board .ask .mini { width: 2.2cqw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 10%, var(--hud) 40%, transparent 72%); flex: none; }
+.board .ask .go { margin-left: auto; color: var(--ink); }
+
+.explain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.explain div { background: #0e131d; border: 1px solid #1d2433; border-radius: 12px; padding: 12px 14px; color: #c3cbd8; font-size: 13px; }
+.explain b { display: block; color: #fff; margin-bottom: 4px; }
+@media (max-width: 760px) { .explain { grid-template-columns: 1fr; } }
+
+.win-frame { position:absolute; inset:0; background-color:var(--bg); background-image: radial-gradient(color-mix(in srgb, var(--hud) 14%, transparent) 1px, transparent 1px); background-size: 2.2cqw 2.2cqw; }
+.tbar { position:absolute; left:0; right:0; top:0; height:2.6cqw; display:flex; align-items:center; justify-content:space-between; padding:0 1.2cqw 0 6.2cqw; color:var(--dim); font-size:.95cqw; border-bottom:1px solid color-mix(in srgb, var(--hud) 12%, transparent); background:color-mix(in srgb, var(--panel) 60%, transparent); z-index:2; }
+.tbar .wc { letter-spacing:1.4cqw; }
+.board .rail { top:2.6cqw; }
+.board .top { top:3.6cqw; }
+.board .panel { top:6.6cqw; }
+.greet { position:absolute; left:50%; transform:translateX(-50%); text-align:center; color:var(--ink); font-size:2cqw; font-weight:600; }
+.greet small { display:block; font-size:1.1cqw; color:var(--dim); font-weight:400; margin-top:.3cqw; }
+.chipc { position:absolute; transform:translate(-50%,-50%); border:1px solid var(--hud-line); border-radius:999px; padding:.4cqw 1.1cqw; font-size:1cqw; color:var(--body); background:color-mix(in srgb, var(--surface) 85%, transparent); white-space:nowrap; }
+.chipc small { color:var(--dim); margin-left:.5cqw; }
+.tiles { position:absolute; left:8cqw; right:3cqw; top:9cqw; display:grid; grid-template-columns:repeat(3,1fr); gap:1.4cqw; }
+.tile { border:1px solid var(--hud-line); border-radius:1cqw; background:color-mix(in srgb, var(--surface) 85%, transparent); padding:1cqw 1.2cqw; font-size:1cqw; color:var(--body); height:12cqw; position:relative; overflow:hidden; }
+.tile b { color:var(--ink); font-size:1.25cqw; display:block; }
+.tile small { color:var(--dim); }
+.tile .mini-map { position:absolute; left:1.2cqw; right:1.2cqw; bottom:1cqw; height:5.5cqw; }
+.tile .mini-map i { position:absolute; width:22%; height:28%; border:1px solid var(--hud-line); border-radius:.4cqw; }
+.tile .mini-map em { position:absolute; width:1.6cqw; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#fff 0 10%,var(--hud) 40%,transparent 72%); transform:translate(-50%,-50%); }
+.search { position:absolute; left:8cqw; right:3cqw; top:5.6cqw; border:1px solid var(--hud-line); border-radius:999px; padding:.5cqw 1.2cqw; color:var(--dim); font-size:1.05cqw; background:color-mix(in srgb, var(--surface) 90%, transparent); }
+.pending { display:inline-block; background:#3a2d0a; color:var(--warn); border-radius:999px; padding:1px 8px; font-size:12px; margin-left:6px; }
+.stage { --bg: #050a12; --surface: #08182a; --panel: #040a12; --hud: #3cc8ff; --ink: #e8f7ff; --body: #bfe3f5; --dim: #7fa9c2; --ok: #46e3a0; --warn: #ffd166; }
+.stage[data-scheme="ember"] { --bg: #0e0a07; --surface: #1c140d; --panel: #120c08; --hud: #ffa64d; --ink: #fff3e6; --body: #f0d6bd; --dim: #b39478; --ok: #7ddc8a; --warn: #8fc7ff; }
+.stage[data-scheme="aurora"] { --bg: #03100d; --surface: #08231b; --panel: #041510; --hud: #3ee8b0; --ink: #e6fff7; --body: #bdeedd; --dim: #7fb3a2; --ok: #8fc7ff; --warn: #ffcf5c; }
+.stage[data-scheme="nebula"] { --bg: #0a0714; --surface: #17112b; --panel: #0d0a1a; --hud: #a98bff; --ink: #f1ecff; --body: #d4caf5; --dim: #9a8fc0; --ok: #46e3a0; --warn: #ffd166; }
+.stage[data-scheme="crimson"] { --bg: #0f0607; --surface: #200d10; --panel: #140809; --hud: #ff5d62; --ink: #fff0f0; --body: #f3caca; --dim: #b98a8c; --ok: #5fe0a4; --warn: #ffd166; }
+.stage[data-scheme="graphite"] { --bg: #0c0d0f; --surface: #191b20; --panel: #111215; --hud: #e4e7ec; --ink: #ffffff; --body: #cdd2da; --dim: #8f96a3; --ok: #5fe0a4; --warn: #ffd166; }
+.stage[data-scheme="gold"] { --bg: #060b18; --surface: #0f182d; --panel: #08101f; --hud: #e9c46a; --ink: #fdf8ec; --body: #e3d9bf; --dim: #9ea6bd; --ok: #5fe0a4; --warn: #7cc7ff; }
+.stage[data-scheme="synth"] { --bg: #0d0612; --surface: #1d0f26; --panel: #12081a; --hud: #ff6ad5; --ink: #fff0fb; --body: #f2cde8; --dim: #b08aa8; --ok: #5fe0c0; --warn: #ffd166; }
+.stage[data-scheme="day"] { --bg: #eef2f6; --surface: #ffffff; --panel: #f7f9fb; --hud: #0a6fc2; --ink: #0d1726; --body: #2b3a4d; --dim: #56677b; --ok: #12804f; --warn: #a35f00; }
+.stage { --hud-soft: color-mix(in srgb, var(--hud) 16%, transparent); --hud-line: color-mix(in srgb, var(--hud) 45%, transparent); }
+.stage[data-scheme="day"] .cap { text-shadow: none; }
+.stage[data-scheme="day"] .orb { box-shadow: 0 0 4cqw color-mix(in srgb, var(--hud) 30%, transparent); }
+.schemes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 12px; color:#8b93a5; }
+.schemes button { font:inherit; font-size:13px; display:flex; align-items:center; gap:6px; background:#121722; color:#e9ecf2; border:1px solid #263044; border-radius:999px; padding:4px 12px 4px 6px; cursor:pointer; }
+.schemes button i { width:16px; height:16px; border-radius:50%; border:3px solid; }
+.schemes button.on { border-color:#e9ecf2; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Starlight "B": the canvas window</h1>
+    <p>One main window, no overlay. With the window closed, Starlight answers by voice only. It is a dark canvas with cyan lines, and the orb is the centre node. Every task grows cards out of the orb and is kept as a board.</p>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="on" data-s="1">1. Home</button>
+    <button data-s="2">2. Task running</button>
+    <button data-s="3">3. Finished board</button>
+    <button data-s="4">4. All boards</button>
+    <button data-s="play">▶ Play</button>
+  </div>
+</header>
+<main>
+  <div class="schemes" id="schemes">Colours: <button data-k="cyan"><i style="background:#3cc8ff;border-color:#050a12"></i>Arc Cyan</button><button data-k="ember"><i style="background:#ffa64d;border-color:#0e0a07"></i>Ember</button><button data-k="aurora"><i style="background:#3ee8b0;border-color:#03100d"></i>Aurora</button><button data-k="nebula"><i style="background:#a98bff;border-color:#0a0714"></i>Nebula</button><button data-k="crimson"><i style="background:#ff5d62;border-color:#0f0607"></i>Crimson</button><button data-k="graphite"><i style="background:#e4e7ec;border-color:#0c0d0f"></i>Graphite</button><button data-k="gold"><i style="background:#e9c46a;border-color:#060b18"></i>Gold on Navy</button><button data-k="synth"><i style="background:#ff6ad5;border-color:#0d0612"></i>Synthwave</button><button data-k="day"><i style="background:#0a6fc2;border-color:#eef2f6"></i>Daylight</button></div>
+  <p class="note" id="note"></p>
+  <div class="stage" id="stage">
+    <div class="desk"><div class="win"><i style="top:18%;width:60%"></i><i style="top:27%;width:45%"></i><i style="top:36%;width:52%"></i></div><div class="win win2"></div><div class="bar"></div></div>
+
+    <section class="scene on" id="s1"><div class="board">
+      <div class="tbar"><span>Starlight · Home</span><span class="wc">— ▢ ✕</span></div><div class="rail"><span class="on" title="Home">◎</span><span title="Boards">▦</span><span title="Memory">✦</span><span title="Activity">↻</span><span class="gap"></span><span title="Settings">⚙</span></div>
+      <svg class="links" viewBox="0 0 160 100" preserveAspectRatio="none">
+        <path d="M80 44 C 62 44 50 30 34 30"/><path d="M80 44 C 98 44 110 30 126 30"/><path d="M80 44 C 98 44 110 62 126 62"/>
+      </svg>
+      <div class="ticks" style="left:50%;top:44%;width:30cqw"></div><div class="ring b" style="left:50%;top:44%;width:24cqw"></div><div class="ring a" style="left:50%;top:44%;width:17cqw"></div><div class="orb" style="left:50%;top:44%;width:11cqw"></div>
+      <div class="greet" style="top:62%">Good afternoon<small>Say "Hey Starlight", or type below</small></div>
+      <div class="chipc" style="left:21%;top:30%">Weekend in Prague<small>today</small></div>
+      <div class="chipc" style="left:79%;top:30%">Clean up drive D<small>yesterday</small></div>
+      <div class="chipc" style="left:79%;top:62%">GPU driver check<small>Tue</small></div>
+      <div class="read" style="left:6.5cqw;bottom:6.5cqw">Model<b>Qwen3 14B · ready</b></div>
+      <div class="read" style="right:2cqw;bottom:6.5cqw;text-align:right">Microphone<b>Headset (USB) · listening</b></div>
+      <div class="ask" style="right:3cqw"><span class="mini"></span>Ask anything… "plan a weekend in Prague under 400 €"<span class="go">↵</span></div>
+    </div></section>
+
+    <section class="scene" id="s2"><div class="board">
+      <div class="tbar"><span>Starlight · Weekend in Prague</span><span class="wc">— ▢ ✕</span></div><div class="rail"><span class="on" title="Home">◎</span><span title="Boards">▦</span><span title="Memory">✦</span><span title="Activity">↻</span><span class="gap"></span><span title="Settings">⚙</span></div>
+      <svg class="links" viewBox="0 0 160 100" preserveAspectRatio="none">
+        <path d="M80 47 C 60 47 52 26 40 26"/><path d="M80 47 C 100 47 108 26 120 26"/>
+        <path class="flow" d="M80 47 C 60 47 52 72 40 72"/><path d="M80 47 C 100 47 108 72 120 72"/>
+      </svg>
+      <div class="ticks" style="left:50%;top:47%;width:24.0cqw"></div><div class="ring b" style="left:50%;top:47%;width:19.200000000000003cqw"></div><div class="ring a" style="left:50%;top:47%;width:13.600000000000001cqw"></div><div class="orb" style="left:50%;top:47%;width:8.8cqw"></div>
+      <div class="cap" style="top:63%;font-size:1.2cqw"><small>Working</small>Reading things to do, 3 of 5</div>
+      <div class="card done" style="left:12%;top:17%"><h4>Trains <span>done</span></h4><p>3 options from Leipzig</p><div class="row"><span>Fri 16:12</span><span>39 €</span></div></div>
+      <div class="card done" style="left:69%;top:17%"><h4>Hotels <span>done</span></h4><p>5 picks near the old town</p><div class="row"><span>2 nights</span><span>from 148 €</span></div></div>
+      <div class="card work" style="left:12%;top:64%"><h4>Things to do <span>reading</span></h4><p>Castle, Petřín hill, food tour…</p><div class="bar-p"><i></i></div></div>
+      <div class="card" style="left:69%;top:64%"><h4>Plan <span>next</span></h4><p>Waits for things to do</p></div>
+      <div class="hint" style="top:93%"><kbd>Esc</kbd> stops this task · <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>J</kbd> stops everything</div>
+    </div></section>
+
+    <section class="scene" id="s3"><div class="board">
+      <div class="tbar"><span>Starlight · Weekend in Prague</span><span class="wc">— ▢ ✕</span></div>
+      <div class="rail"><span class="on" title="Home">◎</span><span title="Boards">▦</span><span title="Memory">✦</span><span title="Activity">↻</span><span class="gap"></span><span title="Settings">⚙</span></div>
+      <div class="top"><div><b>Weekend in Prague</b>Today, 16:20 · 5 cards · saved</div><div class="chips"><span>Pin</span><span>Copy as text</span><span>New board</span></div></div>
+      <svg class="links" viewBox="0 0 160 100" preserveAspectRatio="none">
+        <path d="M18 48 C 18 52 22 56 25.6 56"/>
+        <path d="M46.4 56 C 54 56 53 24 60.8 24"/><path d="M46.4 56 C 54 56 53 52.5 60.8 52.5"/><path d="M46.4 56 C 54 56 53 78 60.8 78"/>
+        <path d="M86.4 24 C 90 24 89 48.5 92.8 48.5"/><path d="M86.4 52.5 C 90 52.5 89 48.5 92.8 48.5"/><path d="M86.4 78 C 90 78 89 48.5 92.8 48.5"/>
+      </svg>
+      <div class="orb" style="left:11cqw;top:44%;width:6cqw;animation:none"></div>
+      <div class="card" style="left:16cqw;top:50%;width:13cqw"><h4>You</h4><p>Weekend in Prague under 400 €</p></div>
+      <div class="card done" style="left:38cqw;top:18%;width:16cqw"><h4>Trains <span>done</span></h4><p>RegioJet Fri 16:12</p><div class="row"><span>there and back</span><span>78 €</span></div></div>
+      <div class="card done sel" style="left:38cqw;top:46%;width:16cqw"><h4>Hotels <span>done</span></h4><p>Hotel Josef, 2 nights</p><div class="row"><span>old town</span><span>196 €</span></div></div>
+      <div class="card done" style="left:38cqw;top:72%;width:16cqw"><h4>Things to do <span>done</span></h4><p>Castle, Petřín, food tour</p><div class="row"><span>3 items</span><span>88 €</span></div></div>
+      <div class="card done" style="left:58cqw;top:42%;width:16cqw"><h4>Plan <span>362 €</span></h4><p>Fri evening to Sun 18:00</p><div class="row"><span>38 € left</span><span>✓</span></div></div>
+      <div class="panel"><h5>Hotels</h5><span>5 picks, sorted by price for 2 nights.</span>
+        <div class="src"><b>Hotel Josef</b> · 196 €<small>[1] booking site · 9.1 rating</small></div>
+        <div class="src"><b>Ibis Old Town</b> · 148 €<small>[2] hotel site · 7.8 rating</small></div>
+        <div class="src"><b>Pension Unicorn</b> · 171 €<small>[3] booking site · 8.6 rating</small></div>
+        <span style="color:var(--dim)">Ask about this card, or drag it to compare.</span></div>
+      <div class="ask"><span class="mini"></span>Ask about this board… "swap the hotel for something cheaper"<span class="go">↵</span></div>
+    </div></section>
+
+    <section class="scene" id="s4"><div class="board">
+      <div class="tbar"><span>Starlight · Boards</span><span class="wc">— ▢ ✕</span></div><div class="rail"><span title="Home">◎</span><span class="on" title="Boards">▦</span><span title="Memory">✦</span><span title="Activity">↻</span><span class="gap"></span><span title="Settings">⚙</span></div>
+      <div class="search">⌕ Search boards… "hotel", "drive D", "last week"</div>
+      <div class="tiles">
+        <div class="tile"><b>Weekend in Prague</b><small>Today · 5 cards · pinned</small><div class="mini-map"><em style="left:10%;top:50%"></em><i style="left:30%;top:0"></i><i style="left:30%;top:36%"></i><i style="left:30%;top:72%"></i><i style="left:66%;top:36%"></i></div></div>
+        <div class="tile"><b>Clean up drive D</b><small>Yesterday · 3 cards · 41 GB freed</small><div class="mini-map"><em style="left:10%;top:50%"></em><i style="left:30%;top:10%"></i><i style="left:30%;top:60%"></i><i style="left:66%;top:36%"></i></div></div>
+        <div class="tile"><b>GPU driver check</b><small>Tue · 2 cards</small><div class="mini-map"><em style="left:10%;top:50%"></em><i style="left:34%;top:36%"></i><i style="left:66%;top:36%"></i></div></div>
+        <div class="tile"><b>Quick answers</b><small>Today · 7 short questions</small><div class="mini-map"><em style="left:10%;top:50%"></em><i style="left:30%;top:0;width:60%;height:18%"></i><i style="left:30%;top:28%;width:60%;height:18%"></i><i style="left:30%;top:56%;width:60%;height:18%"></i></div></div>
+        <div class="tile"><b>Essay outline</b><small>Sun · 6 cards</small><div class="mini-map"><em style="left:10%;top:50%"></em><i style="left:30%;top:0"></i><i style="left:30%;top:36%"></i><i style="left:30%;top:72%"></i><i style="left:62%;top:0"></i><i style="left:62%;top:72%"></i></div></div>
+        <div class="tile" style="display:flex;align-items:center;justify-content:center;border-style:dashed;color:var(--dim)">+ New board</div>
+      </div>
+    </div></section>
+
+  </div>
+
+  <div class="explain">
+    <div><b>Home and tasks</b>The window opens on the orb, with your last boards linked to it. Ask by voice or by typing. A task grows cards out of the orb while it runs, so you see what is done, running and next.</div>
+    <div><b>Boards</b>Every task is kept as a board. Click a card to see its sources on the right, ask about one card, or drag cards around. The Boards page replaces the chat list.</div>
+    <div><b>The rail</b>Home, Boards, Memory, Activity and Settings. Memory, Activity and Settings open as panels in the same canvas style, not as separate windows.</div>
+  </div>
+</main>
+<script>
+const notes = {
+  "1": "Home: the orb sits in the centre of the canvas. Your recent boards hang off it. Model and microphone status sit at the bottom, and the ask bar is always there.",
+  "2": "Task running: \"Plan a weekend in Prague under 400 euros.\" The orb shrinks a little and each part of the task becomes a card linked to it.",
+  "3": "Finished board: the task is saved as a board. The selected card shows its sources on the right. Ask a follow-up at the bottom.",
+  "4": "All boards: this page replaces the chat list. Each board shows a small map of its cards, and you can search them."
+};
+const note = document.getElementById("note");
+let timer = null;
+function show(s) {
+  document.querySelectorAll(".scene").forEach(x => x.classList.toggle("on", x.id === "s" + s));
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === s));
+  note.textContent = notes[s];
+}
+document.getElementById("tabs").addEventListener("click", e => {
+  const s = e.target.dataset.s; if (!s) return;
+  clearInterval(timer);
+  if (s === "play") {
+    let i = 1; show("1");
+    document.querySelector('[data-s="play"]').classList.add("on");
+    timer = setInterval(() => { i++; if (i > 4) { clearInterval(timer); return; } show(String(i)); }, 3500);
+    return;
+  }
+  show(s);
+});
+const stage = document.getElementById("stage");
+function scheme(k) {
+  stage.dataset.scheme = k;
+  document.querySelectorAll("#schemes button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+}
+document.getElementById("schemes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) scheme(b.dataset.k); });
+const q = new URLSearchParams(location.search);
+scheme(q.get("scheme") || "cyan");
+show(q.get("scene") || "1");
+</script>
+</body>
+</html>

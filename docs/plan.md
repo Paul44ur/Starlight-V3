@@ -125,13 +125,14 @@ The `net10.0` projects build and test in the Linux cloud container. The `-window
 
 ### 5.4 Overlay (`Starlight.Overlay`), phase 4
 
+Changed on 28 Nov 2026: the user chose no overlay. There is no orb, caption or ask card over other apps. With the main window closed, Starlight answers by voice only. Approvals open in the main window (and by voice).
+
+Still open (asked 28 Nov): whether the red frame round the screen and the pointer line stay while Starlight controls mouse and keyboard. If they stay, they keep the rules below.
+
 - One transparent WPF window per monitor, created from the monitor layout, rebuilt when monitors change.
 - Window styles: `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE`, topmost. Clicks go through. No taskbar or Alt+Tab entry. It never takes focus.
-- `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`: the overlay is not in screenshots, so the vision model never sees its own drawing.
-- Per-monitor DPI awareness v2 in the manifest. All positions in physical pixels, converted per monitor. Tested at 100 %, 125 % and 150 %, and with a monitor left of or above the main one.
-- Parts: the **orb** (top centre of the main monitor, dim when idle, animates per voice state), the **caption** (what the user said, then the answer, fades after 6 s), the **pointer** (a line from the orb to a target and a frame around it; solid when UI Automation found it, dashed when OCR or vision guessed), the **ask card** (Yes/No; the only part that takes clicks, by switching off `WS_EX_TRANSPARENT` on its own small window), and the **red frame** round the screen while Starlight controls mouse and keyboard.
-- The orb's right-click menu: open chat, kill switch, pause listening, settings, quit.
-- Animation at 60 fps while active, 0 fps when idle. Target: under 1 % CPU at rest.
+- `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`: it is not in screenshots, so the vision model never sees its own drawing.
+- Per-monitor DPI awareness v2. All positions in physical pixels, converted per monitor.
 
 ### 5.5 Desktop control (`Starlight.Tools.Desktop`), phase 5
 
@@ -141,9 +142,15 @@ Tools (8): `screen.look` (screenshot of a monitor or window, given to the vision
 - `input.*` refuses to run while the kill switch is engaged or the user is typing (input in the last 500 ms), and never types into password fields (UI Automation `IsPassword`).
 - Everything runs as the logged-in user, never elevated.
 
-### 5.6 Chat window (`Starlight.App`), phase 7
+### 5.6 Main window: the canvas (`Starlight.App`), phase 7
 
-A normal WPF window, opened from the orb or the tray. Left: conversations (search, pin, delete). Right: the conversation, Markdown rendered natively (code blocks, tables, lists), tool steps shown as small expandable lines, Yes/No inline. A message box with attach (image, file). Further views in the same window: **Memory** (see, edit, delete), **Activity** (audit log, waiting approvals), **Statistics**, **Settings**. English UI, texts kept in `.resx` files. Light and dark follow Windows.
+Chosen on 28 Nov 2026 from a mock-up (`canvas-mockup.html`). One WPF window, a dark canvas with thin glowing lines.
+
+- **Rail** on the left: Home, Boards, Memory, Activity, Settings (Statistics sits in Activity).
+- **Home:** the orb in the centre (it shows the voice state: idle, listening, thinking, speaking), the recent boards linked to it, model and microphone status, and the ask bar.
+- **Board:** each conversation is a board. A turn is a row of cards: the user's request, one card per tool step (running, done or failed, with its summary), and the answer card (Markdown). Lines link them. Clicking a card opens its details on the right (sources, arguments, the full result). Approvals appear as a card with Yes and No. Ask bar at the bottom, with attach.
+- **Boards** replaces the conversation list: tiles with a small map of the cards, search, pin, rename, delete.
+- **Colour schemes:** Aurora (default), Crimson, Graphite and Synthwave, picked in Settings and applied at once. Every scheme passes WCAG AA contrast (text 4.5 : 1, lines 3 : 1). Status colours differ from the accent, and status always has a word too.
 
 ### 5.7 Memory (`Starlight.Memory`), phase 8
 
@@ -359,6 +366,13 @@ V2's other features return one at a time, each only after the user agrees to it 
 5. **Repository:** Claude pushes directly, with no pull requests and no progress reports. The next report is a beta that is ready for the user to test.
 6. **Outside channels:** none in 1.0 (no WhatsApp, Telegram, phone).
 7. **Language and platform:** C# chosen by Claude; Windows 11.
+
+**The user's answers (28 Nov 2026, after beta 1)**
+
+1. **Redesign first**, before the model setup. The orb is part of it.
+2. **Look:** the canvas window (5.6) replaces the chat window and the overlay. No overlay: with the window closed, Starlight answers by voice only.
+3. **Colour schemes:** Aurora, Crimson, Graphite and Synthwave, swappable in Settings.
+4. **Model:** no benchmark for now. Default model Qwen3-14B, context sized from free VRAM.
 
 ## 10. What we take from other projects
 

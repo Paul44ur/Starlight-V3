@@ -7,7 +7,7 @@ agreed with the plan on 22 Nov 2026. A new feature is added here only after the 
 | # | Feature | Phase | Tools |
 | --- | --- | --- | --- |
 | 1 | Hears and answers by voice, in English: push-to-talk, then a wake phrase the user sets (default "Hey Starlight") | P3, P6 | none |
-| 2 | Overlay: glowing orb, captions, a pointer line and frame, Yes/No cards, a red frame while in control | P4 | none |
+| 2 | No overlay (changed 28 Nov 2026). Open question: a red frame and pointer while in control | P4 | none |
 | 3 | Sees the screen and uses mouse, keyboard and apps | P1, P5 | `app`, `window`, `screen_look`, `screen_find`, `screen_point`, `input_click`, `input_type`, `input_keys` |
 | 4 | Runs a local, swappable GGUF model on the GPU; no account, no cloud | P0, P2 | none |
 | 5 | Remembers what the user tells it; the user can see and delete it | P8 | `memory_remember`, `memory_recall`, `memory_forget` |
@@ -18,7 +18,7 @@ agreed with the plan on 22 Nov 2026. A new feature is added here only after the 
 | 10 | Statistics: tasks, errors, model speed | P1, P7 | none |
 | 11 | Helpers for everyday requests | P1 | `system_info`, `files_find`, `notify` |
 | 12 | Diagnostics for bulk tests: error log, crash capture, session trace, "Report a problem", "Export diagnostics" | P1, P2 | none |
-| 13 | Chat window: conversations, Markdown, tool steps, attachments, Memory, Activity, Statistics and Settings views | P7 | none |
+| 13 | Main window as a canvas (28 Nov 2026): the orb at the centre, each conversation a board of cards (request, tool steps, answer), Markdown, attachments, Boards, Memory, Activity, Statistics and Settings; colour schemes Aurora, Crimson, Graphite, Synthwave | P7 | none |
 
 Not in 1.0: anything outside the PC (WhatsApp, Telegram, phone, mail), notes or to-do apps,
 German, and the other V2 features listed in plan section 8.
