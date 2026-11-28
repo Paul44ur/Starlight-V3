@@ -1,7 +1,7 @@
 # Starlight V3: notes for the coding agent
 
 A local, Jarvis-like assistant for Windows 11: one native program (C# on .NET 10, WPF), voice and
-an overlay first, a chat window second. The model runs in a bundled `llama-server` child process.
+a canvas window with the orb at its centre. The model runs in a bundled `llama-server` child process.
 No browser UI, no Python app, no cloud.
 
 The plan is `docs/plan.md` (a copy of the plan doc; the doc is the source). Read it before

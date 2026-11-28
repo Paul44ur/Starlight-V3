@@ -43,7 +43,7 @@ internal sealed class LayerWindow : Window
 
     public void Place() => Native.Place(this, Monitor.X, Monitor.Y, Monitor.Width, Monitor.Height);
 
-    /// <summary>Draws the pointer piece for this monitor: a line from the orb and, if the target is here, a frame round it.</summary>
+    /// <summary>Draws the pointer piece for this monitor: a line from the top centre of the main monitor and, if the target is here, a frame round it.</summary>
     public void DrawPointer(int orbX, int orbY, Starlight.Events.ScreenRect target, string label, bool exact)
     {
         ClearPointer();

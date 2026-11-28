@@ -30,7 +30,6 @@ internal sealed class Shell : IDisposable
     private readonly MenuItem _killItem;
     private readonly EventWaitHandle _showEvent;
     private readonly OverlayManager _overlay;
-    private readonly MenuItem _orbKillItem = new();
     private readonly RegisteredWaitHandle _showWait;
     private GlobalHotkeys? _hotkeys;
     private Microphone? _mic;
@@ -40,7 +39,8 @@ internal sealed class Shell : IDisposable
     private WakeWord? _wake;
     private int _pttHeld;
     private SettingsWindow? _settings;
-    private ChatWindow? _chat;
+    private CanvasWindow? _window;
+    private readonly ApprovalBroker _approvals = new();
     private readonly MemoryStore _memoryStore;
     private readonly CredentialManagerStore _secrets;
     private readonly CodePrompt _codePrompt;
@@ -55,8 +55,8 @@ internal sealed class Shell : IDisposable
     {
         _app = app;
         var paths = StarlightPaths.Default();
-        var approvals = new SwitchableApprovals();
-        _core = AssistantCore.Start(paths, approvals);
+        _core = AssistantCore.Start(paths, _approvals);
+        Theme.Apply(_core.Settings.Current.Appearance.Scheme);
         _secrets = new CredentialManagerStore();
         _codePrompt = new CodePrompt(_core.Events, text => _speaker?.Say(text));
         _web = WebTools.Create(paths, _core.Settings, _secrets, _codePrompt);
@@ -78,8 +78,9 @@ internal sealed class Shell : IDisposable
         _core.CreateAgent(() => _model.ChatClient, contributors: [_memory, skills]);
         _core.KillSwitch.RegisterCleanup("speech", () => _speaker?.Stop());
 
-        _overlay = new OverlayManager(_core.Events, _core.Settings, BuildOrbMenu());
-        approvals.Target = _core.Settings.Current.Overlay.Enabled ? _overlay : new WindowApprovals();
+        _overlay = new OverlayManager(_core.Events);
+        // A question needs a place to be answered: the main window opens for it (voice can answer too).
+        _approvals.Changed += r => { if (r is not null) OnUi(ShowWindow); };
 
         _killItem = new MenuItem();
         _tray = new TaskbarIcon
@@ -88,17 +89,24 @@ internal sealed class Shell : IDisposable
             Icon = new System.Drawing.Icon(Application.GetResourceStream(new Uri("pack://application:,,,/Assets/starlight.ico"))!.Stream),
             ContextMenu = BuildMenu(),
         };
-        _tray.TrayMouseDoubleClick += (_, _) => ShowChat();
+        _tray.TrayMouseDoubleClick += (_, _) => ShowWindow();
         UpdateKillItem();
 
         _core.Events.Subscribe<KillSwitchChanged>(_ => OnUi(UpdateKillItem));
         _core.Events.Subscribe<ModelStatus>(m => OnUi(() => _tray.ToolTipText = $"Starlight: model {m.Status.ToLowerInvariant()}"));
         _core.Events.Subscribe<Notice>(n => OnUi(() => _tray.ShowNotification("Starlight", n.Text)));
         _core.Events.Subscribe<UserNotification>(n => OnUi(() => _tray.ShowNotification(n.Title, n.Text)));
-        _core.Settings.Changed += s => OnUi(() => RegisterHotkeys());
+        _core.Settings.Changed += s => OnUi(() =>
+        {
+            RegisterHotkeys();
+            if (s.Appearance.Scheme != Theme.Current)
+            {
+                Theme.Apply(s.Appearance.Scheme);
+            }
+        });
 
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
-        _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => OnUi(ShowChat), null, Timeout.Infinite, false);
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => OnUi(ShowWindow), null, Timeout.Infinite, false);
     }
 
     public async Task StartAsync()
@@ -147,7 +155,7 @@ internal sealed class Shell : IDisposable
             item.Click += (_, _) => onClick();
             menu.Items.Add(item);
         }
-        Add("Open Starlight", ShowChat);
+        Add("Open Starlight", ShowWindow);
         Add("Settings", ShowSettings);
         Add("Set up voice and models…", ShowSetup);
         Add("Report a problem…", ReportProblem);
@@ -155,26 +163,6 @@ internal sealed class Shell : IDisposable
         menu.Items.Add(new Separator());
         _killItem.Click += (_, _) => ToggleKill("tray menu");
         menu.Items.Add(_killItem);
-        menu.Items.Add(new Separator());
-        Add("Quit Starlight", () => _app.Shutdown());
-        return menu;
-    }
-
-    private ContextMenu BuildOrbMenu()
-    {
-        var menu = new ContextMenu();
-        void Add(string header, Action onClick)
-        {
-            var item = new MenuItem { Header = header };
-            item.Click += (_, _) => onClick();
-            menu.Items.Add(item);
-        }
-        Add("Open chat", ShowChat);
-        _orbKillItem.Click += (_, _) => ToggleKill("orb menu");
-        menu.Items.Add(_orbKillItem);
-        menu.Items.Add(new Separator());
-        Add("Settings", ShowSettings);
-        Add("Report a problem…", ReportProblem);
         menu.Items.Add(new Separator());
         Add("Quit Starlight", () => _app.Shutdown());
         return menu;
@@ -196,7 +184,6 @@ internal sealed class Shell : IDisposable
     {
         var header = _core.KillSwitch.IsEngaged ? "Resume Starlight" : $"Stop everything ({_core.Settings.Current.General.KillHotkey})";
         _killItem.Header = header;
-        _orbKillItem.Header = header;
     }
 
     /// <summary>Loads the voice models. Missing files are reported once; the rest of Starlight runs without voice.</summary>
@@ -222,8 +209,8 @@ internal sealed class Shell : IDisposable
             _speaker = new Speaker(assets.KokoroDir, _core.Events);
             _voice = new VoiceLoop(_mic, _recognizer, _speaker, _core.Agent!, _core.Events, _core.Settings)
             {
-                ApprovalPending = () => _overlay.IsAsking,
-                AnswerApproval = _overlay.AnswerByVoice,
+                ApprovalPending = () => _approvals.IsAsking,
+                AnswerApproval = _approvals.Answer,
                 CodePending = () => _codePrompt.IsAsking,
                 AnswerCode = _codePrompt.AnswerByVoice,
                 ConversationFor = _core.Conversations.ForVoice,
@@ -387,19 +374,19 @@ internal sealed class Shell : IDisposable
         _setup.Activate();
     }
 
-    public void ShowChat()
+    public void ShowWindow()
     {
-        if (_chat is null)
+        if (_window is null)
         {
-            _chat = new ChatWindow(_core, _memoryStore, _skillStore, ShowSettings);
-            _chat.Closed += (_, _) => _chat = null;
+            _window = new CanvasWindow(_core, _memoryStore, _skillStore, _model, _approvals, ShowSettings);
+            _window.Closed += (_, _) => _window = null;
         }
-        _chat.Show();
-        if (_chat.WindowState == WindowState.Minimized)
+        _window.Show();
+        if (_window.WindowState == WindowState.Minimized)
         {
-            _chat.WindowState = WindowState.Normal;
+            _window.WindowState = WindowState.Normal;
         }
-        _chat.Activate();
+        _window.Activate();
     }
 
     public void ShowSettings()

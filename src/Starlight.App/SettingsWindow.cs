@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using System.Windows.Media;
+using Starlight.Appearance;
 using Starlight.Diagnostics;
 using Starlight.Events;
 using Starlight.Model;
@@ -43,10 +45,12 @@ internal sealed class SettingsWindow : FluentWindow
         Height = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ExtendsContentIntoTitleBar = true;
-        WindowBackdropType = WindowBackdropType.Mica;
+        WindowBackdropType = WindowBackdropType.None;
+        this.Use(BackgroundProperty, Theme.Background);
 
         var tabs = new TabControl { TabStripPlacement = Dock.Left, Margin = new Thickness(12, 40, 12, 0) };
         tabs.Items.Add(Tab("General", General()));
+        tabs.Items.Add(Tab("Appearance", AppearanceSection()));
         tabs.Items.Add(Tab("Voice", VoiceSection()));
         tabs.Items.Add(Tab("Model", ModelSection()));
         tabs.Items.Add(Tab("Web", WebSection()));
@@ -73,7 +77,15 @@ internal sealed class SettingsWindow : FluentWindow
 
         UpdateModelStatus(model.State.ToString(), null);
         _statusSub = core.Events.Subscribe<ModelStatus>(m => Dispatcher.BeginInvoke(() => UpdateModelStatus(m.Status, m.Detail)));
-        Closed += (_, _) => _statusSub.Dispose();
+        Closed += (_, _) =>
+        {
+            _statusSub.Dispose();
+            // A scheme picked here but not saved was only a preview.
+            if (core.Settings.Current.Appearance.Scheme != Theme.Current)
+            {
+                Theme.Apply(core.Settings.Current.Appearance.Scheme);
+            }
+        };
     }
 
     private static readonly JsonSerializerOptions SettingsJson = new()
@@ -143,6 +155,54 @@ internal sealed class SettingsWindow : FluentWindow
             "Optional. Programs that count as games even in a window, separated by commas. For example eldenring.exe, cs2.exe.");
         return p;
     }
+
+    private StackPanel AppearanceSection()
+    {
+        var a = _draft.Appearance;
+        var p = Section("Appearance", "The colours of Starlight's windows. A scheme shows at once; Save keeps it.");
+        var list = new WrapPanel();
+        var tiles = new Dictionary<ColourScheme, Border>();
+        void Mark()
+        {
+            foreach (var (scheme, tile) in tiles)
+            {
+                tile.BorderThickness = new Thickness(scheme == a.Scheme ? 2 : 1);
+                tile.BorderBrush = new SolidColorBrush(Theme.ColorOf(Palette.For(scheme).Accent, scheme == a.Scheme ? 1 : 0.35));
+            }
+        }
+        foreach (var scheme in Enum.GetValues<ColourScheme>())
+        {
+            var c = Palette.For(scheme);
+            var swatches = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            foreach (var hex in new[] { c.Background, c.Surface, c.Accent, c.Title, c.Done, c.Running })
+            {
+                swatches.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 4, 0), Background = new SolidColorBrush(Theme.ColorOf(hex)), BorderBrush = new SolidColorBrush(Theme.ColorOf("#ffffff", 0.15)), BorderThickness = new Thickness(1) });
+            }
+            var body = new StackPanel();
+            body.Children.Add(new TextBlock { Text = scheme.ToString(), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Theme.ColorOf(c.Title)) });
+            body.Children.Add(new TextBlock { Text = Describe(scheme), FontSize = 12, Foreground = new SolidColorBrush(Theme.ColorOf(c.Label)), TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(swatches);
+            var tile = new Border
+            {
+                Child = body, Width = 230, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(14, 12, 14, 12), CornerRadius = new CornerRadius(12),
+                Background = new SolidColorBrush(Theme.ColorOf(c.Background)), Cursor = System.Windows.Input.Cursors.Hand,
+            };
+            tile.MouseLeftButtonUp += (_, _) => { a.Scheme = scheme; Mark(); Theme.Apply(scheme); };
+            tiles[scheme] = tile;
+            list.Children.Add(tile);
+        }
+        Mark();
+        p.Children.Add(list);
+        return p;
+    }
+
+    private static string Describe(ColourScheme scheme) => scheme switch
+    {
+        ColourScheme.Crimson => "Red on very dark red. Strong and dramatic.",
+        ColourScheme.Graphite => "White lines on grey. Calm, no colour but the status.",
+        ColourScheme.Synthwave => "Pink on dark plum. Loud and playful.",
+        _ => "Mint on deep teal. Fresh and quiet.",
+    };
 
     private StackPanel VoiceSection()
     {

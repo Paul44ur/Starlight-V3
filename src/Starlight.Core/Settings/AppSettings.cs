@@ -9,7 +9,6 @@ public sealed class AppSettings
     public GeneralSettings General { get; set; } = new();
     public ModelSettings Model { get; set; } = new();
     public VoiceSettings Voice { get; set; } = new();
-    public OverlaySettings Overlay { get; set; } = new();
     public AppearanceSettings Appearance { get; set; } = new();
     public WebSettings Web { get; set; } = new();
     public List<ServerEntry> Servers { get; set; } = [];
@@ -57,14 +56,6 @@ public sealed class VoiceSettings
     public double SpeechRate { get; set; } = 1.0;
     public string InputDevice { get; set; } = "";
     public bool SpeakAnswers { get; set; } = true;
-}
-
-public sealed class OverlaySettings
-{
-    public bool Enabled { get; set; } = true;
-    /// <summary>Orb stays visible (dim) when idle. False hides it until called.</summary>
-    public bool OrbAlwaysVisible { get; set; } = true;
-    public int CaptionSeconds { get; set; } = 6;
 }
 
 public enum ColourScheme { Aurora, Crimson, Graphite, Synthwave }

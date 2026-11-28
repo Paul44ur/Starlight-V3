@@ -39,7 +39,8 @@ internal sealed class SetupWindow : FluentWindow, IDisposable
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ExtendsContentIntoTitleBar = true;
-        WindowBackdropType = WindowBackdropType.Mica;
+        WindowBackdropType = WindowBackdropType.None;
+        this.Use(BackgroundProperty, Theme.Background);
 
         var p = new StackPanel { Margin = new Thickness(24, 8, 24, 24) };
         p.Children.Add(new TextBlock { Text = "Welcome to Starlight", FontSize = 22, FontWeight = FontWeights.SemiBold });

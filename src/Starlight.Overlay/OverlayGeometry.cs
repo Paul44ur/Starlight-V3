@@ -18,7 +18,7 @@ public static class OverlayGeometry
         monitors.FirstOrDefault(m => m.Contains(px, py))
         ?? monitors.OrderBy(m => Distance(m, px, py)).First();
 
-    /// <summary>Where the orb's centre is, in physical pixels: top centre of the primary monitor.</summary>
+    /// <summary>Where the pointer line starts, in physical pixels: top centre of the primary monitor.</summary>
     public static (int X, int Y) OrbCenter(IReadOnlyList<MonitorInfo> monitors, double orbSizeDip, double marginDip)
     {
         var m = monitors.FirstOrDefault(x => x.Primary) ?? monitors[0];

@@ -7,7 +7,7 @@ agreed with the plan on 22 Nov 2026. A new feature is added here only after the 
 | # | Feature | Phase | Tools |
 | --- | --- | --- | --- |
 | 1 | Hears and answers by voice, in English: push-to-talk, then a wake phrase the user sets (default "Hey Starlight") | P3, P6 | none |
-| 2 | No overlay (changed 28 Nov 2026). Open question: a red frame and pointer while in control | P4 | none |
+| 2 | While Starlight controls mouse and keyboard: a red frame round the screen and a pointer line to the target. Nothing else is drawn over other apps (28 Nov 2026) | P4 | none |
 | 3 | Sees the screen and uses mouse, keyboard and apps | P1, P5 | `app`, `window`, `screen_look`, `screen_find`, `screen_point`, `input_click`, `input_type`, `input_keys` |
 | 4 | Runs a local, swappable GGUF model on the GPU; no account, no cloud | P0, P2 | none |
 | 5 | Remembers what the user tells it; the user can see and delete it | P8 | `memory_remember`, `memory_recall`, `memory_forget` |

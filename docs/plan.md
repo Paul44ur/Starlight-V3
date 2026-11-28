@@ -127,7 +127,7 @@ The `net10.0` projects build and test in the Linux cloud container. The `-window
 
 Changed on 28 Nov 2026: the user chose no overlay. There is no orb, caption or ask card over other apps. With the main window closed, Starlight answers by voice only. Approvals open in the main window (and by voice).
 
-Still open (asked 28 Nov): whether the red frame round the screen and the pointer line stay while Starlight controls mouse and keyboard. If they stay, they keep the rules below.
+What stays (the user, 28 Nov): the **red frame** round the screen while Starlight controls mouse and keyboard, and the **pointer** (a line to the target and a frame around it; solid when UI Automation found it, dashed when OCR or vision guessed). They follow these rules:
 
 - One transparent WPF window per monitor, created from the monitor layout, rebuilt when monitors change.
 - Window styles: `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE`, topmost. Clicks go through. No taskbar or Alt+Tab entry. It never takes focus.
@@ -370,7 +370,7 @@ V2's other features return one at a time, each only after the user agrees to it 
 **The user's answers (28 Nov 2026, after beta 1)**
 
 1. **Redesign first**, before the model setup. The orb is part of it.
-2. **Look:** the canvas window (5.6) replaces the chat window and the overlay. No overlay: with the window closed, Starlight answers by voice only.
+2. **Look:** the canvas window (5.6) replaces the chat window and the overlay. With the window closed, Starlight answers by voice only. Only the red control frame and the pointer are still drawn over other apps.
 3. **Colour schemes:** Aurora, Crimson, Graphite and Synthwave, swappable in Settings.
 4. **Model:** no benchmark for now. Default model Qwen3-14B, context sized from free VRAM.
 
