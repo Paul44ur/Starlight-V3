@@ -265,9 +265,72 @@ public sealed partial class OverlayManager : IApprovalService, IDisposable
     [System.Runtime.InteropServices.LibraryImport("shell32.dll")]
     private static partial int SHQueryUserNotificationState(out int state);
 
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint hwnd, out uint pid);
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint hwnd, out Rect rect);
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll", EntryPoint = "GetClassNameW", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
+    private static unsafe partial int GetClassName(nint hwnd, char* name, int max);
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    private static partial nint MonitorFromWindow(nint hwnd, uint flags);
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfo(nint monitor, ref Win32MonitorInfo info);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Win32MonitorInfo
+    {
+        public int Size;
+        public Rect Monitor, Work;
+        public uint Flags;
+    }
+
     /// <summary>A game or presentation in full screen: the overlay must not cover it.</summary>
-    private static bool FullScreenAppRunning() =>
-        SHQueryUserNotificationState(out var s) == 0 && s is 2 or 3 or 4; // busy (full screen), D3D full screen, presentation
+    private static bool FullScreenAppRunning()
+    {
+        if (SHQueryUserNotificationState(out var state) != 0)
+        {
+            return false;
+        }
+        var fg = GetForegroundWindow();
+        var ours = false;
+        var covers = false;
+        var shell = false;
+        if (fg != 0)
+        {
+            GetWindowThreadProcessId(fg, out var pid);
+            ours = pid == (uint)Environment.ProcessId;
+            shell = IsShellWindow(fg);
+            var info = new Win32MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32MonitorInfo>() };
+            if (GetWindowRect(fg, out var r) && GetMonitorInfo(MonitorFromWindow(fg, 2), ref info))
+            {
+                covers = r.Left <= info.Monitor.Left && r.Top <= info.Monitor.Top && r.Right >= info.Monitor.Right && r.Bottom >= info.Monitor.Bottom;
+            }
+        }
+        return OverlayRules.HideForFullScreen(state, ours, shell, covers);
+    }
+
+    private static unsafe bool IsShellWindow(nint hwnd)
+    {
+        var buf = stackalloc char[64];
+        var n = GetClassName(hwnd, buf, 64);
+        var name = new string(buf, 0, Math.Max(0, n));
+        return name is "Progman" or "WorkerW" or "Shell_TrayWnd";
+    }
 
     private void OnDisplayChanged(object? sender, EventArgs e) => OnUi(() =>
     {

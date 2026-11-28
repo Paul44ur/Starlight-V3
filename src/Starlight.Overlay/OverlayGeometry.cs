@@ -66,3 +66,19 @@ public static class OverlayGeometry
         return Math.Sqrt((double)dx * dx + (double)dy * dy);
     }
 }
+
+/// <summary>When the overlay steps aside for a full-screen program.</summary>
+public static class OverlayRules
+{
+    /// <summary>
+    /// state is SHQueryUserNotificationState: 3 is a Direct3D game in full screen, 4 a presentation; both always hide.
+    /// 2 ("busy") is any window that fills a monitor, and Windows also says it for Starlight's own full-monitor
+    /// layers, so it hides only when the window in front is another program's, fills its monitor, and is not the desktop.
+    /// </summary>
+    public static bool HideForFullScreen(int state, bool foregroundIsOurs, bool foregroundIsShell, bool foregroundCoversMonitor) => state switch
+    {
+        3 or 4 => true,
+        2 => !foregroundIsOurs && !foregroundIsShell && foregroundCoversMonitor,
+        _ => false,
+    };
+}

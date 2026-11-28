@@ -43,3 +43,18 @@ public sealed class OverlayGeometryTests
         Assert.Null(OverlayGeometry.ClipLine(Left125, 100, 100, 900, 900));
     }
 }
+
+public sealed class OverlayRulesTests
+{
+    [Fact]
+    public void Our_own_layers_or_the_desktop_never_hide_the_overlay()
+    {
+        Assert.False(Starlight.Overlay.OverlayRules.HideForFullScreen(2, foregroundIsOurs: true, foregroundIsShell: false, foregroundCoversMonitor: true));
+        Assert.False(Starlight.Overlay.OverlayRules.HideForFullScreen(2, false, foregroundIsShell: true, foregroundCoversMonitor: true));
+        Assert.False(Starlight.Overlay.OverlayRules.HideForFullScreen(2, false, false, foregroundCoversMonitor: false));
+        Assert.True(Starlight.Overlay.OverlayRules.HideForFullScreen(2, false, false, true));
+        Assert.True(Starlight.Overlay.OverlayRules.HideForFullScreen(3, true, false, false));
+        Assert.True(Starlight.Overlay.OverlayRules.HideForFullScreen(4, false, false, false));
+        Assert.False(Starlight.Overlay.OverlayRules.HideForFullScreen(5, false, false, true));
+    }
+}
